@@ -10,7 +10,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@300;400;500&display=swap">
 <style>
 /* Layout: app shell — top bar, tabs, watchlist rail on the left, company detail on the right; stacks on phones.
    Look: single dark "private bank vault" theme — graphite monotone, polished-silver lettering. */
@@ -34,8 +34,8 @@
   --silver: linear-gradient(180deg, #ffffff 0%, #d9dce1 38%, #8f939b 58%, #c9ccd2 78%, #f4f5f7 100%);
   --silver-flat: linear-gradient(180deg, #f2f3f5 0%, #c4c7cd 55%, #9da1a8 100%);
   --f-display: "Playfair Display", "Didot", Georgia, serif;
-  --f-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --f-num: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --f-body: "Inter", "Helvetica Neue", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-num: "Inter", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
 }
 .silver, h1, h2, .brand, .big, .metric .v, .daystats .v, .pf-tiles .metric .v {
   background: var(--silver); -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -272,6 +272,22 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Refined type pass: slim, airy, private-bank feel */
+body { font-weight: 300; letter-spacing: .005em; font-variant-numeric: tabular-nums; }
+b, strong { font-weight: 500; }
+.btn, .tabs button, .pill, .star, .chip, .badge, .status, .news a, .holdings .nm, .pf-check b, .results .sym, .bar .val, .watch .chg, .facts dd, .msg { font-weight: 500; }
+.watch .sym, .tag, .results .sym { font-weight: 500; letter-spacing: .06em; }
+.lbl, .eyebrow, .holdings th, .facts dt, .explain h4, .brief h4 { font-weight: 400; text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; }
+.big { font-family: var(--f-display); font-weight: 500; letter-spacing: 0; font-size: clamp(36px, 6vw, 56px); }
+.metric .v, .pf-tiles .metric .v, .daystats .v { font-family: var(--f-display); font-weight: 500; letter-spacing: .01em; }
+.metric .v { font-size: 24px; } .pf-tiles .metric .v { font-size: 28px; } .daystats .v { font-size: 18px; }
+.tile, .ipo .nm, .lens-h b, .gloss h3, .card-h h3, h3 { font-family: var(--f-display); font-weight: 600; letter-spacing: .01em; }
+.co-head h2 { font-weight: 600; }
+.chip { font-weight: 400; letter-spacing: .02em; }
+.watch .px, .holdings .r, .ipo .row span:last-child, .range .ends { font-weight: 400; }
+.plain, .metric .s, .lens .ask, .checks, .pf-check span.t, .news .m, .source, footer { font-weight: 300; }
+.btn { letter-spacing: .04em; }
 </style>
 
 <header class="top">
