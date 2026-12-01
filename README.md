@@ -9,4 +9,4 @@ A beginner-friendly app for researching companies: live prices, plain-English ex
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. Open Market Scout from your home screen and tap **Live data setup** to paste your free Finnhub key.
 
-Keys you enter are saved only on your own device. Nothing here is financial advice.
+Keys you enter are encrypted on your own device (AES-256-GCM, unlocked by your passcode) and data goes straight from your device to Finnhub and Trading 212 over HTTPS. Nothing here is financial advice.

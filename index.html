@@ -3,7 +3,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Market Scout">
 <meta name="theme-color" content="#0d0d0f">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://finnhub.io https://live.trading212.com https://demo.trading212.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <style>:root{color-scheme:dark;background:#0a0a0b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
 </head><body><title>Market Scout</title>
@@ -83,7 +84,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .pill.live { background: var(--up-soft); color: var(--up); }
 .pill.live .dot { animation: pulse 1.6s infinite; }
 .pill.closed { background: var(--panel-2); color: var(--muted); }
-.pill.demo { background: var(--warn-soft); color: var(--warn); }
+.pill.demo, .pill.off { background: var(--panel-2); color: var(--muted); }
+.welcome { padding: 26px 26px 22px; display: grid; gap: 14px; }
+.research.solo { grid-template-columns: minmax(0, 1fr); }
+.research.solo .welcome { max-width: 760px; }
+.lockline svg { flex: none; }
+.welcome h2 { font-size: clamp(26px, 4vw, 36px); }
+.welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: 62ch; }
+.lockline { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.passin { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 20px; letter-spacing: .3em; text-align: center; margin-top: 10px; }
+#lock, #newpass { z-index: 70; }
+#lock { background: var(--bg); }
+.modal label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 10px; }
 @keyframes pulse { 50% { opacity: .3; } }
 .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; }
 .btn:hover { border-color: var(--accent); }
@@ -298,7 +310,8 @@ b, strong { font-weight: 500; }
       <input id="q" type="text" placeholder="Search a company, e.g. Apple" autocomplete="off" aria-label="Search for a company">
       <div class="results" id="results" hidden></div>
     </div>
-    <span class="pill demo" id="statusPill"><span class="dot"></span><span id="statusText">Example data</span></span>
+    <span class="pill off" id="statusPill"><span class="dot"></span><span id="statusText">Not connected</span></span>
+    <button class="btn" id="lockBtn" hidden title="Lock Market Scout">Lock</button>
     <button class="btn primary" id="setupBtn">Live data setup</button>
   </div>
 </header>
@@ -314,13 +327,26 @@ b, strong { font-weight: 500; }
   </nav>
 
   <section id="view-research" class="research">
-    <aside class="card watch">
+    <aside class="card watch" id="watchCard">
       <div class="card-h"><h3>My watchlist</h3><button class="q" data-tip="watchlist" aria-label="What is a watchlist?">?</button></div>
       <ul id="watchlist"></ul>
       <p class="foot" id="watchFoot">Click a company to see everything about it.</p>
     </aside>
 
-    <div class="detail" id="detail">
+    <div class="card welcome" id="welcome">
+      <div class="eyebrow">Welcome</div>
+      <h2>Your private market desk</h2>
+      <p class="plain" style="margin:0">Market Scout shows only real data: live prices from Finnhub and your own investments from Trading 212. Nothing appears until you connect.</p>
+      <ol>
+        <li><b>Turn on live prices.</b> Get a free key from Finnhub (2 minutes) and paste it in.</li>
+        <li><b>Link Trading 212</b> (optional) to see your own holdings, read-only.</li>
+        <li><b>Set a passcode.</b> Your keys are encrypted on this device and only your passcode unlocks them.</li>
+      </ol>
+      <div class="row-btns" style="margin-top:4px"><button class="btn primary" id="welcomeLive">Turn on live prices</button><button class="btn" id="welcomeT212">Link Trading 212</button></div>
+      <div class="lockline"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>Keys are encrypted with AES-256 on your device. Data goes straight from your device to Finnhub and Trading 212 over HTTPS, with no server in between.</div>
+    </div>
+
+    <div class="detail" id="detail" hidden>
       <div class="co-head">
         <div class="tile" id="coTile">N</div>
         <div class="who">
@@ -396,7 +422,7 @@ b, strong { font-weight: 500; }
     <div class="banner" id="pfBanner" style="margin-top:20px"></div>
     <div class="pf-tiles" id="pfTiles"></div>
 
-    <div class="card" style="margin-top:18px">
+    <div class="card" style="margin-top:18px" id="pfCheckCard">
       <div class="card-h"><h3>How a pro would check your portfolio</h3><button class="q" data-tip="diversify" aria-label="What is diversification?">?</button></div>
       <div class="card-b">
         <div class="pf-checks" id="pfChecks"></div>
@@ -405,7 +431,7 @@ b, strong { font-weight: 500; }
       </div>
     </div>
 
-    <div class="card" style="margin-top:18px">
+    <div class="card" style="margin-top:18px" id="pfHoldCard">
       <div class="card-h"><h3>What you own</h3><span class="small muted" id="pfUpdated"></span></div>
       <div class="card-b"><div class="tbl-wrap"><table class="holdings"><thead><tr><th>Company</th><th class="r">Shares</th><th class="r">Worth now</th><th class="r">Profit / loss <button class="q" data-tip="pl" aria-label="Explain profit and loss">?</button></th><th>Share of your portfolio <button class="q" data-tip="weight" aria-label="Explain share of portfolio">?</button></th><th></th></tr></thead><tbody id="pfRows"></tbody></table></div></div>
     </div>
@@ -473,11 +499,32 @@ b, strong { font-weight: 500; }
 
   <footer>
     <p><b>Not financial advice.</b> Market Scout is a learning tool. Nothing here tells you to buy or sell anything. Prices can be delayed or wrong, so check with your broker before acting.</p>
-    <p>Market data from Finnhub (free plan: mainly US-listed companies). Company explanations written by Claude and may be out of date.</p>
+    <p>Your keys are encrypted on this device with your passcode (AES-256-GCM). Market data from Finnhub (free plan: mainly US-listed companies). Company explanations written by Claude and may be out of date.</p>
   </footer>
 </div>
 
 <div id="tip" role="tooltip" hidden></div>
+
+<div class="scrim" id="lock" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lockTitle" style="max-width:400px;text-align:center">
+    <h2 id="lockTitle">Market Scout</h2>
+    <p class="muted" style="margin:0">Locked. Enter your passcode to unlock your keys.</p>
+    <input id="lockPass" class="passin" type="password" inputmode="numeric" autocomplete="off" aria-label="Passcode">
+    <div id="lockMsg" class="msg err" hidden></div>
+    <div class="row-btns" style="justify-content:center"><button class="btn primary" id="unlockBtn">Unlock</button><button class="btn" id="resetBtn">Forgot passcode</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="newpass" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="npTitle" style="max-width:440px">
+    <h2 id="npTitle">Create a passcode</h2>
+    <p class="muted" style="margin:0">Your keys will be encrypted on this device with AES-256. Only this passcode unlocks them. Nobody else can see or recover it, so remember it.</p>
+    <label>Passcode (at least 6 digits or characters)<input id="np1" class="passin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <label>Type it again<input id="np2" class="passin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <div id="npMsg" class="msg err" hidden></div>
+    <div class="row-btns"><button class="btn primary" id="npSave">Save and encrypt</button></div>
+  </div>
+</div>
 
 <div class="scrim" id="setup" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
@@ -493,10 +540,10 @@ b, strong { font-weight: 500; }
     <div class="row-btns">
       <button class="btn primary" id="connectBtn">Connect</button>
       <button class="btn" id="installBtn" hidden>Install as desktop app</button>
-      <button class="btn" id="demoBtn">Keep using example data</button>
+      <button class="btn" id="demoBtn">Not now</button>
       <button class="btn" id="forgetBtn" hidden>Remove my key</button>
     </div>
-    <p class="small muted" style="margin:14px 0 0">Your key stays on this computer. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
+    <p class="small muted" style="margin:14px 0 0">Your key is encrypted on this device with your passcode. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
   </div>
 </div>
 
@@ -549,39 +596,11 @@ const TIPS = {
   ipoPrice: ["IPO price", "The price the first shares were sold for. After that, anyone can trade them and the price moves freely."],
 };
 
-/* ---------------- example (demo) data ---------------- */
-const DEMO = {
-  AAPL: { name: "Apple Inc", exch: "NASDAQ", ind: "Technology", country: "US", ipo: "1980-12-12", shares: 15100, base: 228, pe: 34.2, eps: 6.7, div: 0.44, beta: 1.24, rev: 4.9, mar: 24.3, r: [1.2, 2.5, 6.1, 9.8, 14.2, 11.0], w52: [164, 237],
-    explain: { what: "Apple designs and sells iPhones, Mac computers, iPads, Apple Watch and AirPods.", money: "Most of its money comes from selling iPhones. A growing slice comes from services you pay for monthly, like iCloud storage, Apple Music and the App Store's cut of app sales.", watch: "How many new iPhones people buy each year, and whether services keep growing." } },
-  NVDA: { name: "NVIDIA Corp", exch: "NASDAQ", ind: "Semiconductors", country: "US", ipo: "1999-01-22", shares: 24400, base: 176, pe: 52.8, eps: 3.3, div: 0.02, beta: 1.72, rev: 94.0, mar: 55.8, r: [-2.1, -4.0, 8.5, 31.0, 38.4, 33.1], w52: [86, 195],
-    explain: { what: "NVIDIA makes powerful computer chips called GPUs. They started in video games and now power most of the world's AI systems.", money: "Mostly by selling AI chips to huge data centres run by companies like Microsoft, Google, Amazon and Meta. Gaming chips are a smaller part.", watch: "Whether big tech companies keep spending heavily on AI, and competition from other chipmakers." } },
-  MSFT: { name: "Microsoft Corp", exch: "NASDAQ", ind: "Technology", country: "US", ipo: "1986-03-13", shares: 7430, base: 487, pe: 36.1, eps: 13.5, div: 0.68, beta: 0.9, rev: 15.6, mar: 36.1, r: [0.4, 1.8, 3.2, 12.6, 16.0, 15.2], w52: [344, 555],
-    explain: { what: "Microsoft makes Windows, Office (Word, Excel, Outlook), the Xbox, and runs Azure, a giant cloud computing service.", money: "Businesses pay subscriptions for Office 365 and rent computing power on Azure. Those two make up most of its income.", watch: "How fast Azure grows, and whether its AI features get companies to pay more." } },
-  AMZN: { name: "Amazon.com Inc", exch: "NASDAQ", ind: "Retail", country: "US", ipo: "1997-05-15", shares: 10660, base: 224, pe: 33.5, eps: 6.7, div: 0, beta: 1.31, rev: 11.0, mar: 10.5, r: [-0.8, 1.1, -2.4, 6.3, 5.9, 2.0], w52: [161, 242],
-    explain: { what: "Amazon runs the online shop you know, plus Prime Video, Alexa, and Amazon Web Services (AWS), which rents computer power to other businesses.", money: "The shop brings in the most sales, but AWS brings in most of the profit. Advertising on Amazon's website is growing fast too.", watch: "AWS growth and how much profit the shop makes after delivery costs." } },
-  TSLA: { name: "Tesla Inc", exch: "NASDAQ", ind: "Automobiles", country: "US", ipo: "2010-06-29", shares: 3220, base: 402, pe: 185.0, eps: 2.2, div: 0, beta: 2.33, rev: -2.7, mar: 6.4, r: [3.4, -6.2, 14.0, 28.5, 61.0, 0.0], w52: [214, 488],
-    explain: { what: "Tesla makes electric cars, big batteries for homes and power grids, and is working on self-driving software and robots.", money: "Mostly from selling cars like the Model 3 and Model Y. Batteries and selling carbon credits to other carmakers add more.", watch: "Car sales numbers each quarter, and whether self-driving taxis become a real business. Its very high P/E means expectations are huge." } },
-  GOOGL: { name: "Alphabet Inc (Google)", exch: "NASDAQ", ind: "Media", country: "US", ipo: "2004-08-19", shares: 12100, base: 318, pe: 29.0, eps: 10.1, div: 0.27, beta: 1.0, rev: 13.8, mar: 31.1, r: [2.2, 8.4, 20.1, 55.0, 61.2, 66.0], w52: [140, 328],
-    explain: { what: "Alphabet owns Google Search, YouTube, Android, Gmail, Google Cloud and Waymo self-driving cars.", money: "Mainly from adverts shown on Google Search and YouTube. Google Cloud is the next biggest earner.", watch: "Whether AI chatbots change how people search, which could affect its advertising income." } },
-};
-const DEMO_X = { AAPL: [9, 150, 1.5, 10, 8.5, 0.87], NVDA: [27, 110, 0.13, 120, 65, 4.2], MSFT: [13, 33, 0.2, 16, 14, 1.35], AMZN: [3.7, 24, 0.4, 60, 15, 1.05], TSLA: [14, 8, 0.17, -50, 30, 2.0], GOOGL: [9, 33, 0.08, 35, 17, 1.9] };
-const DEMO_IPOS = (() => {
-  const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
-  return [
-    { date: d(-3), name: "Example Robotics Inc", symbol: "EXRB", exchange: "NASDAQ", price: "18.00", numberOfShares: 12000000, totalSharesValue: 216000000, status: "priced" },
-    { date: d(-9), name: "Sample Cloud Software Corp", symbol: "SMPC", exchange: "NYSE", price: "24.00", numberOfShares: 20000000, totalSharesValue: 480000000, status: "priced" },
-    { date: d(-17), name: "Practice Health Labs", symbol: "PHLB", exchange: "NASDAQ", price: "11.00", numberOfShares: 6500000, totalSharesValue: 71500000, status: "priced" },
-    { date: d(4), name: "Demo Energy Holdings", symbol: "DMEH", exchange: "NYSE", price: "20.00-23.00", numberOfShares: 15000000, totalSharesValue: 345000000, status: "expected" },
-    { date: d(11), name: "Illustrative Payments Ltd", symbol: "ILPY", exchange: "NASDAQ", price: "14.00-16.00", numberOfShares: 9000000, totalSharesValue: 144000000, status: "expected" },
-    { date: d(-6), name: "Mock Biotech Corp", symbol: "", exchange: "NASDAQ", price: "", numberOfShares: 0, totalSharesValue: 0, status: "withdrawn" },
-  ];
-})();
-
 /* ---------------- state ---------------- */
 const S = {
-  mode: "demo",            // demo | live
+  mode: "off",             // off | live
   transport: null,         // fetch | curl
-  key: store.get("key", ""),
+  key: "",
   watch: store.get("watch", ["AAPL", "NVDA", "MSFT", "AMZN", "TSLA", "GOOGL"]),
   sel: store.get("sel", "NVDA"),
   quotes: {}, ticks: {}, names: store.get("names", {}),
@@ -665,33 +684,6 @@ async function pollQuote(sym, background = true) {
   } catch (e) { if (/key|access/i.test(e.message)) showBanner("err", "Finnhub didn't accept your key: " + e.message, "Fix setup"); }
   finally { S.inflight.delete(sym); }
 }
-function demoStep() {
-  for (const sym of Object.keys(DEMO)) {
-    const q = S.quotes[sym]; if (!q) continue;
-    const vol = DEMO[sym].beta * 0.00045;
-    const n = Math.max(1, +(q.c * (1 + (Math.random() - 0.5) * 2 * vol + (q.pc - q.c) / q.pc * 0.002)).toFixed(2));
-    const prev = q.c;
-    q.c = n; q.d = +(n - q.pc).toFixed(2); q.dp = +((n - q.pc) / q.pc * 100).toFixed(2);
-    q.h = Math.max(q.h, n); q.l = Math.min(q.l, n); q.at = Date.now();
-    pushTick(sym, n);
-    if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); }
-    renderWatchRow(sym);
-  }
-  drawChart();
-}
-function seedDemo() {
-  const now = Date.now();
-  for (const [sym, d] of Object.entries(DEMO)) {
-    const pc = d.base; let p = pc * (1 + (Math.random() - 0.45) * 0.02);
-    const o = +(pc * (1 + (Math.random() - 0.5) * 0.01)).toFixed(2);
-    S.ticks[sym] = []; let hi = p, lo = p;
-    for (let i = 240; i > 0; i--) { p = p * (1 + (Math.random() - 0.5) * 2 * d.beta * 0.0006); hi = Math.max(hi, p); lo = Math.min(lo, p); S.ticks[sym].push({ t: now - i * 1000, p: +p.toFixed(2) }); }
-    p = +p.toFixed(2);
-    S.quotes[sym] = { c: p, pc, o, h: +hi.toFixed(2), l: +lo.toFixed(2), d: +(p - pc).toFixed(2), dp: +((p - pc) / pc * 100).toFixed(2), at: now };
-    S.names[sym] = d.name;
-  }
-}
-
 /* ---------------- rendering: watchlist ---------------- */
 function renderWatch() {
   const ul = $("watchlist"); ul.innerHTML = "";
@@ -768,7 +760,7 @@ function drawChart() {
 }
 function chartNote() {
   const n = S.ticks[S.sel]?.length || 0;
-  $("chartNote").textContent = S.mode === "demo" ? "Example data: this line is made up for practice and moves every second."
+  $("chartNote").textContent = S.mode !== "live" ? ""
     : S.marketOpen === false ? `The US market is closed, so the price isn't moving. It reopens at 2:30 pm UK time on weekdays. ${n} price checks so far.`
     : `Live line built from ${n} price checks since you opened this company. A new point arrives about every 2 seconds. The dashed line is yesterday's closing price.`;
 }
@@ -916,9 +908,9 @@ function renderRangeMarker() {
   } else $("rangePlain").textContent = "";
 }
 function renderExplain() {
-  const sym = S.sel; const box = $("explain"); const ex = S.explain[sym] || (S.mode === "demo" && DEMO[sym]?.explain);
+  const sym = S.sel; const box = $("explain"); const ex = S.explain[sym];
   if (ex) {
-    box.innerHTML = `<h4>What they do</h4><p>${esc(ex.what)}</p><h4>How they make money</h4><p>${esc(ex.money)}</p><h4>Something to watch</h4><p>${esc(ex.watch)}</p><p class="source">${S.explain[sym] ? "Written by Claude from general knowledge; it may be out of date." : "Example explanation."}</p>`;
+    box.innerHTML = `<h4>What they do</h4><p>${esc(ex.what)}</p><h4>How they make money</h4><p>${esc(ex.money)}</p><h4>Something to watch</h4><p>${esc(ex.watch)}</p><p class="source">Written by Claude from general knowledge; it may be out of date.</p>`;
     return;
   }
   box.innerHTML = sample ? `<p class="muted">Want this company explained in everyday words?</p><button class="btn primary" id="explainBtn">Explain ${esc(S.profile[sym]?.name || sym)} simply</button><p class="source">Claude writes a short, plain-English summary. It uses a little of your Claude usage.</p>`
@@ -945,7 +937,7 @@ Use everyday words, no jargon, no investment advice, under 90 words in total. If
 }
 function renderNews() {
   const list = S.news[S.sel]; const ul = $("news");
-  if (S.mode === "demo") { ul.innerHTML = '<li class="muted">News headlines appear here once live data is switched on.</li>'; return; }
+  if (S.mode !== "live") { ul.innerHTML = ""; return; }
   if (!list) { ul.innerHTML = '<li class="muted">Loading news…</li>'; return; }
   if (!list.length) { ul.innerHTML = '<li class="muted">No news this week.</li>'; return; }
   ul.innerHTML = list.slice(0, 6).map((n) => {
@@ -957,13 +949,8 @@ function renderNews() {
 /* ---------------- selecting a company ---------------- */
 async function select(sym) {
   S.sel = sym; store.set("sel", sym);
-  if (S.mode === "demo") {
-    const d = DEMO[sym]; if (!d) return;
-    S.profile[sym] = { name: d.name, exchange: d.exch, finnhubIndustry: d.ind, country: d.country, ipo: d.ipo, shareOutstanding: d.shares, currency: "USD", marketCapitalization: d.shares * (S.quotes[sym]?.c || d.base) };
-    S.metric[sym] = { peTTM: d.pe, epsTTM: d.eps, dividendYieldIndicatedAnnual: d.div, beta: d.beta, revenueGrowthTTMYoy: d.rev, netProfitMarginTTM: d.mar, "5DayPriceReturnDaily": d.r[0], monthToDatePriceReturnDaily: d.r[1], "13WeekPriceReturnDaily": d.r[2], "26WeekPriceReturnDaily": d.r[3], "52WeekPriceReturnDaily": d.r[4], yearToDatePriceReturnDaily: d.r[5], "52WeekLow": d.w52[0], "52WeekHigh": d.w52[1] };
-    const x = DEMO_X[sym]; Object.assign(S.metric[sym], { psTTM: x[0], roeTTM: x[1], "totalDebt/totalEquityQuarterly": x[2], epsGrowthTTMYoy: x[3], revenueGrowth5Y: x[4], currentRatioQuarterly: x[5] });
-    renderCompany(); renderPrice(); drawChart(); return;
-  }
+  renderMode();
+  if (S.mode !== "live") return;
   renderCompany(); renderPrice(); drawChart();
   pollQuote(sym, false);
   const tasks = [];
@@ -989,9 +976,8 @@ async function doSearch() {
   if (!raw) { box.hidden = true; return; }
   const q = raw.replace(/[^A-Za-z0-9 .\-]/g, "").slice(0, 40);
   let items = [];
-  if (S.mode === "demo") {
-    items = Object.entries(DEMO).filter(([s, d]) => (s + " " + d.name).toLowerCase().includes(q.toLowerCase())).map(([s, d]) => ({ symbol: s, description: d.name }));
-    box.innerHTML = items.length ? "" : '<div class="hint">Example mode only knows a few companies. Turn on live data (top right) to search thousands.</div>';
+  if (S.mode !== "live") {
+    box.innerHTML = '<div class="hint">Turn on live prices first (Live data setup, top right) to search every US-listed company.</div>';
   } else {
     box.innerHTML = '<div class="hint">Searching…</div>'; box.hidden = false;
     try { const r = await api("search", { q, exchange: "US" }); items = (r?.result || []).filter((x) => /common stock|adr|etp|etf/i.test(x.type || "Common Stock") && !/\./.test(x.symbol)).slice(0, 8); }
@@ -1020,7 +1006,7 @@ $("starBtn").onclick = () => {
 
 /* ---------------- IPOs ---------------- */
 async function loadIpos() {
-  if (S.mode === "demo") S.ipos = DEMO_IPOS;
+  if (S.mode !== "live") S.ipos = [];
   else { try { const r = await api("calendar/ipo", { from: isoDay(-30), to: isoDay(30) }); S.ipos = r?.ipoCalendar || []; } catch { S.ipos = []; } }
   renderIpos();
 }
@@ -1040,16 +1026,15 @@ function renderIpos() {
       <div class="row"><span>Money raised</span><span>${esc(val)}</span></div>
       ${canResearch ? `<button class="btn" data-sym="${esc(x.symbol)}" data-name="${esc(x.name)}">Research ${esc(x.symbol)}</button>` : ""}</div>`;
   };
-  $("ipoPast").innerHTML = past.length ? past.map(card).join("") : '<div class="empty">No new listings in the past 30 days.</div>';
+  $("ipoPast").innerHTML = past.length ? past.map(card).join("") : `<div class="empty">${S.mode !== "live" ? "Turn on live prices to see real new listings." : "No new listings in the past 30 days."}</div>`;
   $("ipoFuture").innerHTML = fut.length ? fut.map(card).join("") : '<div class="empty">Nothing scheduled in the next 30 days yet. Companies usually announce a few weeks ahead.</div>';
   document.querySelectorAll("#view-ipos button[data-sym]").forEach((b) => b.onclick = () => {
-    if (S.mode === "demo") { showBanner("demo", "These new companies are made-up examples. Turn on live data to research real new listings.", "Set up live data"); return; }
     S.names[b.dataset.sym] = b.dataset.name; showView("research"); select(b.dataset.sym);
   });
 }
 
 /* ---------------- Trading 212 portfolio (read-only) ---------------- */
-const T = { key: store.get("t212key", ""), secret: store.get("t212secret", ""), env: store.get("t212env", "live"), live: false, pos: null, sum: null, at: 0, busy: false, posPath: "equity/positions", sumPath: "equity/account/summary", brief: null };
+const T = { key: "", secret: "", env: "live", live: false, pos: null, sum: null, at: 0, busy: false, posPath: "equity/positions", sumPath: "equity/account/summary", brief: null };
 const FUNDY = /\b(etf|index|vanguard|ishares|s&p|ftse|msci|fund|tracker|spdr|invesco|ucits|all[- ]world)\b/i;
 const CUR = { GBP: "£", USD: "$", EUR: "€" };
 const cmoney = (v, cur) => v == null || isNaN(v) ? "—" : (v < 0 ? "-" : "") + (CUR[cur] || "") + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (CUR[cur] || !cur ? "" : " " + cur);
@@ -1101,23 +1086,20 @@ async function t212Refresh(kind = "both") {
   catch (e) { pfBanner("err", e.message); }
   finally { T.busy = false; }
 }
-function pfBanner(kind, text) { const b = $("pfBanner"); if (!text) { b.hidden = true; return; } b.hidden = false; b.innerHTML = `<p>${kind === "demo" ? "<b>Example portfolio.</b> " : kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>`; }
+function pfBanner(kind, text) { const b = $("pfBanner"); if (!text) { b.hidden = true; return; } b.hidden = false; b.innerHTML = `<p>${kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>`; }
 function t212Msg(kind, text) { const m = $("t212Msg"); if (!text) { m.hidden = true; return; } m.hidden = false; m.className = "msg " + kind; m.textContent = text; }
-function demoPortfolio() {
-  const fx = 0.79; const rows = [["AAPL_US_EQ", "Apple", 6, 180], ["NVDA_US_EQ", "NVIDIA", 14, 120], ["TSLA_US_EQ", "Tesla", 2, 250], ["MSFT_US_EQ", "Microsoft", 1.5, 410]];
-  const pos = rows.map(([tk, name, qty, avg]) => { const sym = tk.split("_")[0]; const cur = S.quotes[sym]?.c || DEMO[sym].base; return { ticker: tk, name, icur: "USD", qty, avg, cur, value: qty * cur * fx, cost: qty * avg * fx, pnl: qty * (cur - avg) * fx }; });
-  pos.push({ ticker: "VUAGl_EQ", name: "Example S&P 500 index fund", icur: "GBP", qty: 20, avg: 80, cur: 92.4, value: 1848, cost: 1600, pnl: 248 });
-  const invested = pos.reduce((a, p) => a + p.value, 0), cost = pos.reduce((a, p) => a + p.cost, 0);
-  return { pos, sum: { cur: "GBP", cash: 240, invested, cost, pnl: invested - cost, total: invested + 240 } };
-}
-function portfolioData() { return T.live && T.pos ? { pos: T.pos, sum: T.sum || {} } : demoPortfolio(); }
+function portfolioData() { return T.live && T.pos ? { pos: T.pos, sum: T.sum || {} } : null; }
 function renderPortfolio() {
   if ($("view-portfolio").hidden) return;
-  const { pos, sum } = portfolioData(); const cur = sum.cur || "GBP";
+  const pd = portfolioData();
+  for (const id of ["pfTiles", "pfCheckCard", "pfHoldCard"]) $(id).hidden = !pd;
+  $("pfSetupTitle").textContent = T.live ? "Trading 212 connected (read-only)" : "Connect your Trading 212 account (read-only)";
+  $("t212Forget").hidden = !T.key;
+  if (!pd) { pfBanner("info", "Link your Trading 212 account below to see your own investments here. Nothing is shown until you do."); return; }
+  const { pos, sum } = pd; const cur = sum.cur || "GBP";
   const invested = sum.invested ?? pos.reduce((a, p) => a + (p.value || 0), 0); const cost = sum.cost ?? pos.reduce((a, p) => a + (p.cost || 0), 0);
   const pnl = sum.pnl ?? invested - cost; const pnlPct = cost ? pnl / cost * 100 : 0; const cash = sum.cash; const total = sum.total ?? invested + (cash || 0);
-  if (!T.live) pfBanner("demo", "This is a made-up example so you can see how it works. Connect your Trading 212 account below to see your real investments.");
-  else pfBanner();
+  pfBanner();
   $("pfTiles").innerHTML = [
     ["Your investments are worth", cmoney(invested, cur), `Across ${pos.length} holding${pos.length === 1 ? "" : "s"}.`],
     ["You paid", cmoney(cost, cur), "The total cost of the shares you still own."],
@@ -1132,10 +1114,10 @@ function renderPortfolio() {
   }).join("") : '<tr><td colspan="6" class="muted">No open positions yet.</td></tr>';
   document.querySelectorAll("#pfRows button[data-research]").forEach((b) => b.onclick = () => {
     const sym = b.dataset.research;
-    if (S.mode === "demo" && !DEMO[sym]) { showBanner("demo", "Turn on live data to research this company.", "Turn on live data"); showView("research"); return; }
+    if (S.mode !== "live") { showView("research"); openSetup(); return; }
     S.names[sym] = S.names[sym] || b.dataset.name; showView("research"); select(sym);
   });
-  $("pfUpdated").textContent = T.live ? "Updated " + ago(T.at) + " · refreshes every 5 seconds" : "Example";
+  $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds";
   renderPfChecks(sorted, tot, cur, cash, total);
   $("pfSetupTitle").textContent = T.live ? "Trading 212 connected (read-only)" : "Connect your Trading 212 account (read-only)";
   $("t212Forget").hidden = !T.key;
@@ -1214,19 +1196,19 @@ $("t212Connect").onclick = async () => {
     T.posPath = "equity/positions"; T.sumPath = "equity/account/summary";
     await t212Positions(); if (!T.pos) throw new Error("Trading 212 is busy. Try again in a few seconds.");
     await t212Summary().catch(() => {});
-    T.live = true; T.at = Date.now(); store.set("t212key", key); store.set("t212secret", secret); store.set("t212env", env);
+    T.live = true; T.at = Date.now(); saveSecrets().catch(() => {});
     $("t212Key").value = ""; $("t212Secret").value = "";
     t212Msg("ok", `Connected. Showing ${T.pos.length} holding${T.pos.length === 1 ? "" : "s"}.`); renderPortfolio();
   } catch (e) { T.live = false; t212Msg("err", e.message); }
 };
-$("t212Forget").onclick = () => { store.del("t212key"); store.del("t212secret"); T.key = T.secret = ""; T.live = false; T.pos = T.sum = null; T.brief = null; t212Msg("info", "Disconnected. You can also delete the key in Trading 212 under Settings → API."); renderPortfolio(); };
+$("t212Forget").onclick = () => { T.key = T.secret = ""; saveSecrets().catch(() => {}); T.live = false; T.pos = T.sum = null; T.brief = null; t212Msg("info", "Disconnected. You can also delete the key in Trading 212 under Settings → API."); renderPortfolio(); };
 async function t212Web() {
   t212Msg("info", "Connecting to Trading 212…");
   try {
     T.posPath = "equity/positions"; T.sumPath = "equity/account/summary";
     await t212Positions(); if (!T.pos) throw new Error("Trading 212 is busy. Try again in a few seconds.");
     await t212Summary().catch(() => {});
-    T.live = true; T.at = Date.now(); store.set("t212key", T.key); store.set("t212secret", T.secret); store.set("t212env", T.env);
+    T.live = true; T.at = Date.now(); saveSecrets().catch(() => {});
     $("t212Key").value = ""; $("t212Secret").value = "";
     t212Msg("ok", `Connected. Showing ${T.pos.length} holding${T.pos.length === 1 ? "" : "s"}.`); renderPortfolio();
   } catch (e) {
@@ -1269,12 +1251,12 @@ $("gloss").innerHTML = ["price", "marketCap", "pe", "eps", "dividend", "range52"
 /* ---------------- banner + status ---------------- */
 function showBanner(kind, text, action) {
   const b = $("banner"); b.hidden = false;
-  b.innerHTML = `<p>${kind === "demo" ? "<b>Example data.</b> " : kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>${action ? `<button class="btn primary" id="bannerBtn">${esc(action)}</button>` : ""}`;
+  b.innerHTML = `<p>${kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>${action ? `<button class="btn primary" id="bannerBtn">${esc(action)}</button>` : ""}`;
   const bb = $("bannerBtn"); if (bb) bb.onclick = openSetup;
 }
 function setStatus() {
   const pill = $("statusPill"), t = $("statusText");
-  if (S.mode === "demo") { pill.className = "pill demo"; t.textContent = "Example data"; return; }
+  if (S.mode !== "live") { pill.className = "pill off"; t.textContent = "Not connected"; return; }
   if (S.marketOpen === false) { pill.className = "pill closed"; t.textContent = "US market closed"; }
   else { pill.className = "pill live"; t.textContent = "Live"; }
 }
@@ -1289,7 +1271,7 @@ function setupMsg(kind, text) { const m = $("setupMsg"); if (!text) { m.hidden =
 $("setupBtn").onclick = openSetup;
 $("demoBtn").onclick = closeSetup;
 $("setup").addEventListener("click", (e) => { if (e.target.id === "setup") closeSetup(); });
-$("forgetBtn").onclick = () => { store.del("key"); S.key = ""; goDemo(); setupMsg("info", "Key removed. You're back on example data."); $("forgetBtn").hidden = true; };
+$("forgetBtn").onclick = () => { S.key = ""; saveSecrets().catch(() => {}); goOff(); setupMsg("info", "Key removed. Live prices are off."); $("forgetBtn").hidden = true; };
 $("installBtn").onclick = async () => { try { const r = await desktop.install.request(); if (r === "installed") setupMsg("ok", "Installing… Open Market Scout from your Applications (Mac) or Start menu (Windows), then press Live data setup there."); } catch (e) { setupMsg("err", "Couldn't start the install: " + e.message); } };
 
 $("connectBtn").onclick = async () => {
@@ -1324,28 +1306,85 @@ async function connect(key, interactive) {
   return "Live prices only work in the Market Scout desktop app. Open this page in the Claude desktop app, choose \"Install as app\" from the artifact's menu, then paste your key there.";
 }
 function goLive(key) {
-  S.key = key; store.set("key", key); S.mode = "live";
+  S.key = key; S.mode = "live"; saveSecrets().catch(() => {});
   S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.news = {}; S.ipos = null; S.calls = [];
-  $("banner").hidden = true; setStatus(); renderWatch(); select(S.watch.includes(S.sel) || S.sel ? S.sel : S.watch[0] || "AAPL");
+  $("banner").hidden = true; setStatus(); renderWatch(); renderMode(); select(S.watch.includes(S.sel) || S.sel ? S.sel : S.watch[0] || "AAPL");
   checkMarket(); if (!$("view-ipos").hidden) loadIpos(); else loadIpos();
   return true;
 }
-function goDemo() {
-  S.mode = "demo"; S.transport = null; seedDemo(); S.profile = {}; S.metric = {}; S.ipos = null;
-  if (!DEMO[S.sel]) S.sel = "NVDA";
-  S.watch = S.watch.filter((s) => DEMO[s]); if (!S.watch.length) S.watch = Object.keys(DEMO);
-  setStatus(); renderWatch(); select(S.sel); loadIpos();
-  showBanner("demo", "You're looking at made-up practice numbers so you can learn your way around. Connect a free Finnhub key to see real, live prices.", "Turn on live data");
+function renderMode() { $("welcome").hidden = S.mode === "live"; $("detail").hidden = S.mode !== "live"; $("watchCard").hidden = S.mode !== "live"; $("view-research").classList.toggle("solo", S.mode !== "live"); }
+function goOff() {
+  S.mode = "off"; S.transport = null; S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.ipos = null; S.lastQuoteAt = 0;
+  setStatus(); renderWatch(); renderMode(); $("banner").hidden = true; $("updated").textContent = "";
 }
+
+/* ---------------- encrypted key vault (AES-256-GCM, key from passcode via PBKDF2) ---------------- */
+const V = { key: null, salt: null };
+const b64 = (u8) => btoa(String.fromCharCode(...u8)); const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+function askNewPasscode() {
+  return new Promise((resolve) => {
+    $("newpass").hidden = false; $("np1").value = $("np2").value = ""; $("npMsg").hidden = true; setTimeout(() => $("np1").focus(), 50);
+    $("npSave").onclick = () => {
+      const a = $("np1").value, b = $("np2").value; const m = $("npMsg");
+      if (a.length < 6) { m.hidden = false; m.textContent = "Use at least 6 digits or characters."; return; }
+      if (a !== b) { m.hidden = false; m.textContent = "Those don't match. Type the same passcode twice."; return; }
+      $("newpass").hidden = true; resolve(a);
+    };
+  });
+}
+async function saveSecrets() {
+  const data = { fk: S.key || "", tk: T.key || "", ts: T.secret || "", te: T.env || "live" };
+  for (const k of ["key", "t212key", "t212secret", "t212env"]) store.del(k); // never keep keys in plain text
+  if (!data.fk && !data.tk) { store.del("vault"); V.key = null; $("lockBtn").hidden = true; return; }
+  if (!V.key) { V.salt = crypto.getRandomValues(new Uint8Array(16)); V.key = await deriveKey(await askNewPasscode(), V.salt); }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, V.key, new TextEncoder().encode(JSON.stringify(data))));
+  store.set("vault", { v: 1, salt: b64(V.salt), iv: b64(iv), ct: b64(ct) }); $("lockBtn").hidden = false;
+}
+async function openVault(pass) {
+  const v = store.get("vault"); const salt = unb64(v.salt); const key = await deriveKey(pass, salt);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, key, unb64(v.ct)); // throws on wrong passcode
+  V.key = key; V.salt = salt; return JSON.parse(new TextDecoder().decode(pt));
+}
+function applySecrets(d) { S.key = d.fk || ""; T.key = d.tk || ""; T.secret = d.ts || ""; T.env = d.te || "live"; $("t212Env").value = T.env; }
+function showLock() {
+  return new Promise((resolve) => {
+    $("lock").hidden = false; $("lockMsg").hidden = true; $("lockPass").value = ""; setTimeout(() => $("lockPass").focus(), 50);
+    let resetArmed = false;
+    const tryUnlock = async () => {
+      $("unlockBtn").disabled = true;
+      try { const d = await openVault($("lockPass").value); $("lock").hidden = true; resolve(d); }
+      catch { const m = $("lockMsg"); m.hidden = false; m.textContent = "That passcode isn't right. Try again."; $("lockPass").value = ""; }
+      finally { $("unlockBtn").disabled = false; }
+    };
+    $("unlockBtn").onclick = tryUnlock;
+    $("lockPass").onkeydown = (e) => { if (e.key === "Enter") tryUnlock(); };
+    $("resetBtn").onclick = () => {
+      if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase saved keys"; return; }
+      store.del("vault"); V.key = null; $("lock").hidden = true; resolve(null);
+    };
+  });
+}
+$("lockBtn").onclick = () => { try { location.reload(); } catch {} };
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && store.get("vault")) location.reload(); // auto-lock after 5 min away
+});
+$("welcomeLive").onclick = openSetup;
+$("welcomeT212").onclick = () => showView("portfolio");
 
 /* ---------------- main loop ---------------- */
 setInterval(() => {
   S.tick++;
-  if (S.lastQuoteAt) $("updated").textContent = (S.mode === "demo" ? "Example · " : "Updated ") + ago(S.lastQuoteAt);
+  if (S.lastQuoteAt) $("updated").textContent = "Updated " + ago(S.lastQuoteAt);
   if (document.hidden) return;
   if (T.live) { const pfOn = !$("view-portfolio").hidden; if (S.tick % (pfOn ? 5 : 30) === 0) t212Refresh(S.tick % (pfOn ? 10 : 60) === 0 ? "both" : "pos"); else if (pfOn && S.tick % 5 === 2) $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds"; }
-  else if (!$("view-portfolio").hidden && S.mode === "demo" && S.tick % 3 === 0) renderPortfolio();
-  if (S.mode === "demo") { demoStep(); return; }
+  if (S.mode !== "live") return;
   const fast = S.marketOpen !== false;
   if (S.tick % (fast ? 2 : 15) === 0) pollQuote(S.sel);
   if (S.tick % (fast ? 4 : 30) === 1 && S.watch.length) { const others = S.watch.filter((s) => s !== S.sel); if (others.length) pollQuote(others[S.wIdx++ % others.length]); }
@@ -1371,7 +1410,7 @@ function drawIcon(size) {
 $("brandIcon").getContext("2d").drawImage(drawIcon(60), 0, 0);
 
 /* ---------------- start ---------------- */
-goDemo();
+goOff();
 (async () => {
   const cl = window.claude;
   if (cl?.use) {
@@ -1382,10 +1421,13 @@ goDemo();
     desktop.app?.dock?.setIcon(drawIcon(256).toDataURL("image/png")).catch(() => {});
     desktop.window.setOptions({ width: 1260, height: 860 }).catch(() => {});
   }
+  const legacy = { fk: store.get("key", ""), tk: store.get("t212key", ""), ts: store.get("t212secret", ""), te: store.get("t212env", "live") };
+  if (store.get("vault")) { const d = await showLock(); if (d) applySecrets(d); $("lockBtn").hidden = !d; }
+  else if (legacy.fk || legacy.tk) { applySecrets(legacy); saveSecrets().catch(() => {}); }
   t212Resume();
   if (S.key) {
     const ok = await connect(S.key, false);
-    if (ok !== true) showBanner(WEB ? "err" : "demo", WEB ? (typeof ok === "string" ? ok : "Couldn't connect to live prices.") : desktop?.childProcess ? "Press the button to start live prices again." : "Your key is saved. Live prices run in the Market Scout desktop app.", desktop?.childProcess ? "Start live prices" : "Set up live data");
+    if (ok !== true) showBanner(WEB ? "err" : "info", WEB ? (typeof ok === "string" ? ok : "Couldn't connect to live prices.") : desktop?.childProcess ? "Press the button to start live prices again." : "Your key is saved. Live prices run in the Market Scout desktop app.", desktop?.childProcess ? "Start live prices" : "Set up live data");
   } else if ((await desktop?.install?.state?.()) === "available" && !desktop?.childProcess) {
     $("installBtn").hidden = false;
   }
