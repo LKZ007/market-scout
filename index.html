@@ -1,46 +1,53 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Market Scout">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141d2b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Market Scout">
+<meta name="theme-color" content="#0d0d0f">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
+<style>:root{color-scheme:dark;background:#0a0a0b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
 </head><body><title>Market Scout</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: app shell — top bar, tabs, watchlist rail on the left, company detail on the right; stacks on phones */
+/* Layout: app shell — top bar, tabs, watchlist rail on the left, company detail on the right; stacks on phones.
+   Look: single dark "private bank vault" theme — graphite monotone, polished-silver lettering. */
 :root {
-  --bg: #f3f5f8;
-  --panel: #ffffff;
-  --panel-2: #eef1f6;
-  --line: #dde2ea;
-  --fg: #142033;
-  --muted: #5b6779;
-  --accent: #2856d8;
-  --accent-soft: #e3eafc;
-  --up: #0f8a5f;
-  --up-soft: #dcf3e9;
-  --down: #c8402f;
-  --down-soft: #fbe4e0;
-  --warn: #9a6400;
-  --warn-soft: #fdf0d5;
-  --shadow: 0 1px 2px rgba(20,32,51,.06), 0 4px 16px rgba(20,32,51,.05);
-  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --panel: #131315;
+  --panel-2: #1b1b1e;
+  --line: #2a2a2e;
+  --fg: #e2e3e6;
+  --muted: #8e9096;
+  --accent: #c9ccd2;
+  --accent-soft: #232326;
+  --up: #8ccfa6;
+  --up-soft: #15221a;
+  --down: #e0897e;
+  --down-soft: #2a1614;
+  --warn: #d8c391;
+  --warn-soft: #221f17;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  --silver: linear-gradient(180deg, #ffffff 0%, #d9dce1 38%, #8f939b 58%, #c9ccd2 78%, #f4f5f7 100%);
+  --silver-flat: linear-gradient(180deg, #f2f3f5 0%, #c4c7cd 55%, #9da1a8 100%);
+  --f-display: "Playfair Display", "Didot", Georgia, serif;
   --f-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-num: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0d1420; --panel: #141d2b; --panel-2: #1b2637; --line: #263347; --fg: #e6ecf5; --muted: #93a0b4;
-  --accent: #7c9cff; --accent-soft: #1d2a4a; --up: #3ccf91; --up-soft: #12352a; --down: #ff7a66; --down-soft: #3d1d1a;
-  --warn: #f0b44c; --warn-soft: #3a2c12; --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #0d1420; --panel: #141d2b; --panel-2: #1b2637; --line: #263347; --fg: #e6ecf5; --muted: #93a0b4;
-  --accent: #7c9cff; --accent-soft: #1d2a4a; --up: #3ccf91; --up-soft: #12352a; --down: #ff7a66; --down-soft: #3d1d1a;
-  --warn: #f0b44c; --warn-soft: #3a2c12; --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark; }
+.silver, h1, h2, .brand, .big, .metric .v, .daystats .v, .pf-tiles .metric .v {
+  background: var(--silver); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.metric .v.up, .metric .v.down { background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.metric .v.up { color: var(--up); } .metric .v.down { color: var(--down); }
+h2 { letter-spacing: 0; font-weight: 700; }
+.brand { letter-spacing: .02em; }
+.card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
+.top { background: #0d0d0f !important; border-bottom-color: #232326 !important; }
+body::before { background: #0d0d0f !important; }
+.tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -80,10 +87,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes pulse { 50% { opacity: .3; } }
 .btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-:root:not([data-theme="light"]) .btn.primary { color: var(--bg); }
-:root[data-theme="light"] .btn.primary { color: #fff; }
-@media (prefers-color-scheme: light) { .btn.primary { color: #fff !important; } }
+.btn.primary { background: var(--silver-flat); border-color: #a9adb4; color: #0a0a0b; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 2px 8px rgba(0,0,0,.5); }
+.btn.primary:hover { filter: brightness(1.08); }
 
 /* banner + tabs */
 .banner { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--warn-soft); color: var(--fg); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -126,8 +131,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 .price-card { padding: 18px 18px 8px; }
 .price-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.big { font-family: var(--f-num); font-size: clamp(32px, 5vw, 46px); font-weight: 600; letter-spacing: -0.02em; transition: color .4s; }
-.big.flash-up { color: var(--up); } .big.flash-down { color: var(--down); }
+.big { font-family: var(--f-num); font-size: clamp(32px, 5vw, 46px); font-weight: 600; letter-spacing: -0.02em; transition: filter .5s; }
+.big.flash-up { filter: drop-shadow(0 0 10px rgba(140,207,166,.6)); } .big.flash-down { filter: drop-shadow(0 0 10px rgba(224,137,126,.6)); }
 .chip { font-family: var(--f-num); font-weight: 600; padding: 3px 10px; border-radius: 8px; font-size: 15px; }
 .chip.up { background: var(--up-soft); } .chip.down { background: var(--down-soft); } .chip.flat { background: var(--panel-2); }
 .plain { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
@@ -142,7 +147,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 .lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .q { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; padding: 0; line-height: 1; }
-.q:hover, .q[aria-expanded="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.q:hover, .q[aria-expanded="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 #tip { position: fixed; z-index: 60; max-width: 300px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
 #tip b { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 14.5px; }
 
@@ -1337,13 +1342,13 @@ window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change",
 /* ---------------- app icon ---------------- */
 function drawIcon(size) {
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); const s = size / 256;
-  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, "#1f3fae"); g.addColorStop(1, "#2856d8");
+  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, "#2b2b2f"); g.addColorStop(1, "#0a0a0b");
   x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, size, size, 56 * s); x.fill();
   x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 3 * s; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(36 * s, (60 + i * 40) * s); x.lineTo(220 * s, (60 + i * 40) * s); x.stroke(); }
-  x.strokeStyle = "#5ff0b0"; x.lineWidth = 16 * s; x.lineJoin = x.lineCap = "round";
+  const sv = x.createLinearGradient(0, 40 * s, 0, 190 * s); sv.addColorStop(0, "#ffffff"); sv.addColorStop(.55, "#9da1a8"); sv.addColorStop(1, "#e6e8ec"); x.strokeStyle = sv; x.lineWidth = 16 * s; x.lineJoin = x.lineCap = "round";
   x.beginPath(); [[40, 178], [82, 140], [112, 158], [150, 98], [178, 118], [214, 64]].forEach(([a, b], i) => i ? x.lineTo(a * s, b * s) : x.moveTo(a * s, b * s)); x.stroke();
-  x.fillStyle = "#ffffff"; x.beginPath(); x.arc(214 * s, 64 * s, 15 * s, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = "#ffffff"; x.lineWidth = 14 * s; x.beginPath(); x.arc(96 * s, 196 * s, 26 * s, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = "#f4f5f7"; x.beginPath(); x.arc(214 * s, 64 * s, 15 * s, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#c9ccd2"; x.lineWidth = 14 * s; x.beginPath(); x.arc(96 * s, 196 * s, 26 * s, 0, Math.PI * 2); x.stroke();
   x.beginPath(); x.moveTo(115 * s, 215 * s); x.lineTo(140 * s, 238 * s); x.stroke();
   return c;
 }
