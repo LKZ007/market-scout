@@ -1,0 +1,1678 @@
+<!--
+==========================================================================================
+  MARKET SCOUT: ANNOTATED SOURCE (learning copy)
+==========================================================================================
+  Hi Levy. This is the full Market Scout app with plain-English notes added. The notes are
+  comments, so the app still runs exactly the same if you open this file in a browser.
+
+  HOW TO SPOT A COMMENT (the computer ignores these, they're notes for humans):
+    In HTML:       <!- - like this - ->   (written without the spaces)
+    In CSS:        /* like this */
+    In JavaScript: // like this      or   /* like this */
+
+  THE FILE IS IN THREE PARTS, TOP TO BOTTOM:
+    1. CSS (inside <style>)   = how things LOOK: colours, fonts, spacing, phone layout.
+    2. HTML (the tags)        = what is ON the page: buttons, cards, tabs, pop-ups.
+    3. JavaScript (<script>)  = what things DO: fetching prices, drawing charts, locking keys.
+
+  A FEW WORDS YOU'LL SEE A LOT:
+    variable  = a named box that holds a value       e.g.  const BASE = "https://..."
+    function  = a named set of steps you can re-run   e.g.  function drawChart() { ... }
+    object    = a box with labelled compartments      e.g.  S.quotes, S.watch, T.key
+    API       = a website made for programs, not people. We ask Finnhub's API "what's
+                Apple's price?" and it answers with data (JSON).
+    async / await = "start this, wait for the answer, then carry on" (for internet calls).
+    DOM       = the live page in the browser. $("price") grabs the element with id="price".
+
+  HOW TO EXPERIMENT SAFELY:
+    1. Save a copy first.  2. Change ONE thing.  3. Refresh the page.  4. If it breaks,
+    press Cmd+Option+J (Mac) or Ctrl+Shift+J (Windows) in Chrome to see the error message.
+    Good first experiments: change a colour in the :root block, or a sentence in TIPS.
+
+  Look for lines starting with "LESSON:" — those are coding habits worth stealing.
+==========================================================================================
+-->
+<title>Market Scout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Tells the Claude desktop app which extra powers this app may ask for (running curl to download data). -->
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@300;400;500&display=swap">
+<style>
+/* Layout: app shell — top bar, tabs, watchlist rail on the left, company detail on the right; stacks on phones.
+   Look: single dark "private bank vault" theme — graphite monotone, polished-silver lettering. */
+/* DESIGN TOKENS: every colour and font is defined once here and used everywhere via var(--name).
+   Change --bg or --accent here and the whole app changes.
+   LESSON: Name your colours by ROLE (--up, --down, --muted), not by look (--green). Re-theming becomes a 1-minute job. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --panel: #131315;
+  --panel-2: #1b1b1e;
+  --line: #2a2a2e;
+  --fg: #e2e3e6;
+  --muted: #8e9096;
+  --accent: #c9ccd2;
+  --accent-soft: #232326;
+  --up: #8ccfa6;
+  --up-soft: #15221a;
+  --down: #e0897e;
+  --down-soft: #2a1614;
+  --warn: #d8c391;
+  --warn-soft: #221f17;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  --silver: linear-gradient(180deg, #ffffff 0%, #d9dce1 38%, #8f939b 58%, #c9ccd2 78%, #f4f5f7 100%);
+  --silver-flat: linear-gradient(180deg, #f2f3f5 0%, #c4c7cd 55%, #9da1a8 100%);
+  --f-display: "Playfair Display", "Didot", Georgia, serif;
+  --f-body: "Inter", "Helvetica Neue", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-num: "Inter", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+}
+/* The 'polished silver' text effect: a metallic gradient painted inside the letters (background-clip: text). */
+.silver, h1, h2, .brand, .big, .metric .v, .daystats .v, .pf-tiles .metric .v {
+  background: var(--silver); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.metric .v.up, .metric .v.down { background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.metric .v.up { color: var(--up); } .metric .v.down { color: var(--down); }
+h2 { letter-spacing: 0; font-weight: 700; }
+.brand { letter-spacing: .02em; }
+.card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
+.top { background: #0d0d0f !important; border-bottom-color: #232326 !important; }
+body::before { background: #0d0d0f !important; }
+.tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
+
+/* Makes width include padding and borders, so boxes are the size you say. Almost every site starts with this. */
+* { box-sizing: border-box; }
+/* Anything with the 'hidden' attribute disappears. JavaScript shows/hides things by setting el.hidden = true/false. */
+[hidden] { display: none !important; }
+.web .desk-only { display: none; }
+@media (max-width: 600px) { .top { position: static; } }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.eyebrow { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+
+/* top bar */
+.top { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.top .wrap { display: flex; align-items: center; gap: 14px; padding-block: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 700; font-size: 20px; }
+.brand canvas { width: 30px; height: 30px; border-radius: 8px; }
+.search { position: relative; flex: 1 1 280px; min-width: 0; }
+.search input { width: 100%; padding: 10px 14px 10px 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; z-index: 30; }
+.results button { display: flex; width: 100%; gap: 12px; align-items: baseline; text-align: left; padding: 10px 14px; border: 0; background: none; border-bottom: 1px solid var(--line); }
+.results button:last-child { border-bottom: 0; }
+.results button:hover, .results button.active { background: var(--accent-soft); }
+.results .sym { font-family: var(--f-num); font-weight: 600; min-width: 64px; }
+.results .hint { padding: 10px 14px; color: var(--muted); font-size: 13.5px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--panel-2); color: var(--muted); }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill.live { background: var(--up-soft); color: var(--up); }
+.pill.live .dot { animation: pulse 1.6s infinite; }
+.pill.closed { background: var(--panel-2); color: var(--muted); }
+.pill.demo, .pill.off { background: var(--panel-2); color: var(--muted); }
+.welcome { padding: 26px 26px 22px; display: grid; gap: 14px; }
+.research.solo { grid-template-columns: minmax(0, 1fr); }
+.research.solo .welcome { max-width: 760px; }
+.lockline svg { flex: none; }
+.welcome h2 { font-size: clamp(26px, 4vw, 36px); }
+.welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: 62ch; }
+.lockline { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.passin { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 20px; letter-spacing: .3em; text-align: center; margin-top: 10px; }
+#lock, #newpass { z-index: 70; }
+#lock { background: var(--bg); }
+.modal label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+@keyframes pulse { 50% { opacity: .3; } }
+.btn { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--silver-flat); border-color: #a9adb4; color: #0a0a0b; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 2px 8px rgba(0,0,0,.5); }
+.btn.primary:hover { filter: brightness(1.08); }
+
+/* banner + tabs */
+.banner { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--warn-soft); color: var(--fg); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.banner p { margin: 0; flex: 1 1 320px; min-width: 0; }
+.banner b { color: var(--warn); }
+.tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 10px 14px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs .count { font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+
+/* research layout */
+/* CSS Grid: watchlist column (290px) + company column (the rest). minmax(0, 1fr) stops long text from stretching the page. */
+.research { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; margin-top: 20px; align-items: start; }
+/* @media = 'only on screens this narrow'. Here the two columns stack into one on phones and small windows.
+   LESSON: Design for the phone width first, then add rules for bigger screens. */
+@media (max-width: 860px) { .research { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 6px; }
+.card-h h3 { font-size: 16px; }
+.card-b { padding: 8px 16px 16px; }
+
+.watch ul { list-style: none; margin: 0; padding: 0 8px 8px; }
+.watch li button.row { display: grid; grid-template-columns: minmax(0,1fr) 64px auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 8px; border: 0; background: none; border-radius: 10px; }
+.watch li button.row:hover { background: var(--panel-2); }
+.watch li button.row[aria-current="true"] { background: var(--accent-soft); }
+.watch .sym { font-family: var(--f-num); font-weight: 600; font-size: 14px; }
+.watch .nm { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch .px { text-align: right; font-family: var(--f-num); font-size: 13.5px; }
+.watch .chg { font-size: 12px; font-weight: 600; }
+.watch canvas { width: 64px; height: 24px; }
+.watch .foot { padding: 4px 16px 14px; font-size: 12.5px; color: var(--muted); }
+.up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+
+.detail { display: grid; gap: 18px; min-width: 0; }
+.co-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.tile { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 22px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.co-head .who { flex: 1 1 240px; min-width: 0; }
+.co-head h2 { font-size: clamp(22px, 3vw, 30px); }
+.co-head .meta { color: var(--muted); font-size: 13.5px; display: flex; gap: 8px; flex-wrap: wrap; }
+.tag { font-family: var(--f-num); font-weight: 600; background: var(--panel-2); border-radius: 6px; padding: 0 6px; color: var(--fg); }
+.star { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13.5px; }
+.star[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.price-card { padding: 18px 18px 8px; }
+.price-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.big { font-family: var(--f-num); font-size: clamp(32px, 5vw, 46px); font-weight: 600; letter-spacing: -0.02em; transition: filter .5s; }
+.big.flash-up { filter: drop-shadow(0 0 10px rgba(140,207,166,.6)); } .big.flash-down { filter: drop-shadow(0 0 10px rgba(224,137,126,.6)); }
+.chip { font-family: var(--f-num); font-weight: 600; padding: 3px 10px; border-radius: 8px; font-size: 15px; }
+.chip.up { background: var(--up-soft); } .chip.down { background: var(--down-soft); } .chip.flat { background: var(--panel-2); }
+.plain { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+.updated { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.chart-wrap { position: relative; height: 240px; margin-top: 10px; }
+.chart-wrap canvas { width: 100%; height: 100%; display: block; }
+.chart-note { font-size: 12.5px; color: var(--muted); padding: 4px 0 10px; }
+.daystats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-top: 1px solid var(--line); }
+.daystats div { padding: 10px 0 12px; }
+.daystats .v { font-family: var(--f-num); font-size: 15px; font-weight: 600; }
+@media (max-width: 520px) { .daystats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+.lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.q { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; padding: 0; line-height: 1; }
+.q:hover, .q[aria-expanded="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+#tip { position: fixed; z-index: 60; max-width: 300px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+#tip b { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 14.5px; }
+
+.about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .about { grid-template-columns: minmax(0,1fr); } }
+.explain p { margin: 0 0 10px; max-width: 65ch; }
+.explain h4 { margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.facts { display: grid; gap: 10px; margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+.facts dt { color: var(--muted); font-size: 13.5px; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.source { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* auto-fill + minmax(220px, 1fr): 'fit as many 220px+ cards per row as there's room for'. Responsive with no media query. */
+.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.metric { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); display: grid; gap: 4px; align-content: start; }
+.metric .v { font-family: var(--f-num); font-size: 21px; font-weight: 600; }
+.metric .s { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.badge { justify-self: start; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 1px 7px; background: var(--panel-2); color: var(--muted); }
+.badge.good { background: var(--up-soft); color: var(--up); }
+.badge.bad { background: var(--down-soft); color: var(--down); }
+.badge.mid { background: var(--warn-soft); color: var(--warn); }
+
+.lenses { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.lens { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.lens-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lens-h b { font-family: var(--f-display); font-size: 16px; }
+.lens .ask { font-size: 13px; color: var(--muted); font-style: italic; }
+.meter { display: flex; gap: 4px; }
+.meter i { width: 18px; height: 7px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); }
+.meter i.on { background: var(--accent); border-color: var(--accent); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13.5px; }
+.checks li { display: grid; grid-template-columns: 18px minmax(0,1fr); gap: 6px; }
+.checks .ic { font-weight: 700; }
+.checks .ic.pass { color: var(--up); } .checks .ic.fail { color: var(--down); } .checks .ic.na { color: var(--muted); }
+.verdict { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
+.verdict p { margin: 0 0 6px; max-width: 75ch; } .verdict p:last-child { margin: 0; }
+.brief { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.brief > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.brief h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.brief ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.pf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+.pf-tiles .metric .v { font-size: 24px; }
+.pf-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pf-check { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 8px; }
+.pf-check b { display: block; }
+.pf-check span.t { font-size: 13.5px; color: var(--muted); }
+.tbl-wrap { overflow-x: auto; }
+.holdings { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+.holdings th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.holdings td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.holdings .r { text-align: right; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.holdings .nm { font-weight: 600; } .holdings .tk { font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.wbar { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.wbar .track { flex: 1; height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.wbar .fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.wbar .fill.warn { background: var(--warn); }
+.wbar span { font-family: var(--f-num); font-size: 13px; min-width: 46px; text-align: right; }
+.pf-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+.pf-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pf-form input, .pf-form select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-family: var(--f-num); font-size: 14px; color: var(--fg); }
+.trend { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
+@media (max-width: 760px) { .trend { grid-template-columns: minmax(0,1fr); } }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 92px minmax(0,1fr) 70px; gap: 10px; align-items: center; font-size: 13.5px; }
+.bar .track { height: 12px; position: relative; background: var(--panel-2); border-radius: 6px; }
+.bar .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.bar .fill { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+.bar .val { font-family: var(--f-num); text-align: right; font-weight: 600; }
+.range { margin-top: 8px; }
+.range .track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--down-soft), var(--panel-2), var(--up-soft)); position: relative; border: 1px solid var(--line); }
+.range .marker { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); transform: translate(-50%, -50%); box-shadow: var(--shadow); }
+.range .ends { display: flex; justify-content: space-between; font-family: var(--f-num); font-size: 13px; margin-top: 6px; color: var(--muted); }
+
+.news { list-style: none; margin: 0; padding: 0; display: grid; }
+.news li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.news li:last-child { border-bottom: 0; }
+.news a { color: var(--fg); font-weight: 600; text-decoration: none; }
+.news a:hover { color: var(--accent); text-decoration: underline; }
+.news .m { font-size: 12.5px; color: var(--muted); }
+
+/* IPOs */
+.ipo-intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; margin-top: 20px; }
+@media (max-width: 760px) { .ipo-intro { grid-template-columns: minmax(0,1fr); } }
+.ipo-intro p { margin: 0 0 8px; max-width: 65ch; }
+.ipo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.ipo { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel); display: grid; gap: 6px; align-content: start; }
+.ipo .nm { font-weight: 700; font-family: var(--f-display); font-size: 16px; }
+.ipo .row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+.ipo .row span:first-child { color: var(--muted); }
+.ipo .row span:last-child { font-family: var(--f-num); text-align: right; }
+.status { justify-self: start; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 1px 8px; text-transform: capitalize; }
+.status.priced { background: var(--up-soft); color: var(--up); }
+.status.expected, .status.filed { background: var(--accent-soft); color: var(--accent); }
+.status.withdrawn { background: var(--down-soft); color: var(--down); }
+.section-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+.section-h h2 { font-size: 22px; }
+.empty { color: var(--muted); padding: 18px; border: 1px dashed var(--line); border-radius: 12px; }
+
+/* learn */
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 16px; }
+.gloss .card { padding: 14px 16px; }
+.gloss h3 { font-size: 16px; margin-bottom: 4px; }
+.gloss p { margin: 0; color: var(--muted); font-size: 14px; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+footer { margin: 34px 0 26px; color: var(--muted); font-size: 12.5px; }
+footer p { margin: 0 0 4px; max-width: 80ch; }
+
+/* setup modal */
+.scrim { position: fixed; inset: 0; background: rgba(8,12,20,.5); z-index: 50; display: grid; place-items: center; padding: 16px; }
+.modal { background: var(--panel); border-radius: 16px; max-width: 560px; width: 100%; max-height: 92vh; overflow: auto; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal h2 { font-size: 22px; margin-bottom: 6px; }
+.modal ol { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; margin: 16px 0; }
+.modal ol li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 10px; }
+.modal ol li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; }
+.modal input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-family: var(--f-num); margin-top: 6px; }
+.msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.msg.ok { background: var(--up-soft); color: var(--up); }
+.msg.err { background: var(--down-soft); color: var(--down); }
+.msg.info { background: var(--accent-soft); color: var(--accent); }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+/* Accessibility: people who turn off animations in their phone settings get no animations here. */
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Your 'less bulky' request: lighter font weights, wider-spaced small labels, Playfair for big numbers. */
+/* Refined type pass: slim, airy, private-bank feel */
+body { font-weight: 300; letter-spacing: .005em; font-variant-numeric: tabular-nums; }
+b, strong { font-weight: 500; }
+.btn, .tabs button, .pill, .star, .chip, .badge, .status, .news a, .holdings .nm, .pf-check b, .results .sym, .bar .val, .watch .chg, .facts dd, .msg { font-weight: 500; }
+.watch .sym, .tag, .results .sym { font-weight: 500; letter-spacing: .06em; }
+.lbl, .eyebrow, .holdings th, .facts dt, .explain h4, .brief h4 { font-weight: 400; text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; }
+.big { font-family: var(--f-display); font-weight: 500; letter-spacing: 0; font-size: clamp(36px, 6vw, 56px); }
+.metric .v, .pf-tiles .metric .v, .daystats .v { font-family: var(--f-display); font-weight: 500; letter-spacing: .01em; }
+.metric .v { font-size: 24px; } .pf-tiles .metric .v { font-size: 28px; } .daystats .v { font-size: 18px; }
+.tile, .ipo .nm, .lens-h b, .gloss h3, .card-h h3, h3 { font-family: var(--f-display); font-weight: 600; letter-spacing: .01em; }
+.co-head h2 { font-weight: 600; }
+.chip { font-weight: 400; letter-spacing: .02em; }
+.watch .px, .holdings .r, .ipo .row span:last-child, .range .ends { font-weight: 400; }
+.plain, .metric .s, .lens .ask, .checks, .pf-check span.t, .news .m, .source, footer { font-weight: 300; }
+.btn { letter-spacing: .04em; }
+</style>
+
+<!-- TOP BAR: logo, search box, connection status, Lock button, Live data setup. -->
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><canvas id="brandIcon" width="60" height="60" aria-hidden="true"></canvas>Market Scout</div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <input id="q" type="text" placeholder="Search a company, e.g. Apple" autocomplete="off" aria-label="Search for a company">
+      <div class="results" id="results" hidden></div>
+    </div>
+    <span class="pill off" id="statusPill"><span class="dot"></span><span id="statusText">Not connected</span></span>
+    <button class="btn" id="lockBtn" hidden title="Lock Market Scout">Lock</button>
+    <button class="btn primary" id="setupBtn">Live data setup</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="banner" id="banner"></div>
+
+  <!-- TABS. Each button has data-view="..." which JavaScript reads to know which section to show. role="tab" and aria-selected help screen readers (accessibility). -->
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-research" aria-selected="true" data-view="research">Research a company</button>
+    <button role="tab" id="tab-portfolio" aria-selected="false" data-view="portfolio">My portfolio</button>
+    <button role="tab" id="tab-ipos" aria-selected="false" data-view="ipos">New companies <span class="count" id="ipoCount">0</span></button>
+    <button role="tab" id="tab-learn" aria-selected="false" data-view="learn">Jargon buster</button>
+  </nav>
+
+  <!-- RESEARCH TAB: watchlist on the left, welcome card or company details on the right. -->
+  <section id="view-research" class="research">
+    <aside class="card watch" id="watchCard">
+      <div class="card-h"><h3>My watchlist</h3><button class="q" data-tip="watchlist" aria-label="What is a watchlist?">?</button></div>
+      <ul id="watchlist"></ul>
+      <p class="foot" id="watchFoot">Click a company to see everything about it.</p>
+    </aside>
+
+    <!-- Shown until you connect live data. -->
+    <div class="card welcome" id="welcome">
+      <div class="eyebrow">Welcome</div>
+      <h2>Your private market desk</h2>
+      <p class="plain" style="margin:0">Market Scout shows only real data: live prices from Finnhub and your own investments from Trading 212. Nothing appears until you connect.</p>
+      <ol>
+        <li><b>Turn on live prices.</b> Get a free key from Finnhub (2 minutes) and paste it in.</li>
+        <li><b>Link Trading 212</b> (optional) to see your own holdings, read-only.</li>
+        <li><b>Set a passcode.</b> Your keys are encrypted on this device and only your passcode unlocks them.</li>
+      </ol>
+      <div class="row-btns" style="margin-top:4px"><button class="btn primary" id="welcomeLive">Turn on live prices</button><button class="btn" id="welcomeT212">Link Trading 212</button></div>
+      <div class="lockline"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>Keys are encrypted with AES-256 on your device. Data goes straight from your device to Finnhub and Trading 212 over HTTPS, with no server in between.</div>
+    </div>
+
+    <!-- Company details. Empty placeholders (—) that JavaScript fills in. Each piece has an id so code can find it. -->
+    <div class="detail" id="detail" hidden>
+      <div class="co-head">
+        <div class="tile" id="coTile">N</div>
+        <div class="who">
+          <h2 id="coName">Loading…</h2>
+          <div class="meta"><span class="tag" id="coSym">—</span><span id="coMeta"></span></div>
+        </div>
+        <button class="star" id="starBtn" aria-pressed="false">+ Add to watchlist</button>
+      </div>
+
+      <div class="card price-card">
+        <div class="price-row">
+          <span class="big" id="price">—</span>
+          <span class="chip flat" id="chg">—</span>
+          <span class="updated" id="updated"></span>
+        </div>
+        <p class="plain" id="pricePlain"></p>
+        <div class="chart-wrap"><canvas id="chart" aria-label="Live price chart"></canvas></div>
+        <div class="chart-note" id="chartNote"></div>
+        <div class="daystats">
+          <div><span class="lbl">Opened at <button class="q" data-tip="open" aria-label="Explain opened at">?</button></span><div class="v" id="dOpen">—</div></div>
+          <div><span class="lbl">Today's high <button class="q" data-tip="high" aria-label="Explain today's high">?</button></span><div class="v" id="dHigh">—</div></div>
+          <div><span class="lbl">Today's low <button class="q" data-tip="low" aria-label="Explain today's low">?</button></span><div class="v" id="dLow">—</div></div>
+          <div><span class="lbl">Yesterday's close <button class="q" data-tip="prevClose" aria-label="Explain yesterday's close">?</button></span><div class="v" id="dPrev">—</div></div>
+        </div>
+      </div>
+
+      <div class="card" id="proCard">
+        <div class="card-h"><h3>How the pros would size it up</h3><button class="q" data-tip="pro" aria-label="What is this scorecard?">?</button></div>
+        <div class="card-b">
+          <p class="plain" style="margin:0 0 12px">Professional investors look at a company through several lenses before deciding anything. Here's this company through five of them. Each tick is one test it passes.</p>
+          <div class="lenses" id="lenses"></div>
+          <div class="verdict" id="verdict"></div>
+          <div id="proAsk"></div>
+        </div>
+      </div>
+
+      <div class="about">
+        <div class="card">
+          <div class="card-h"><h3>What does this company do?</h3></div>
+          <div class="card-b explain" id="explain"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Quick facts</h3></div>
+          <div class="card-b"><dl class="facts" id="facts"></dl></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Key numbers, explained</h3><span class="small muted">Tap any <b>?</b> for the meaning</span></div>
+        <div class="card-b"><div class="metrics" id="metrics"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Trend: is it going up or down?</h3><button class="q" data-tip="trend" aria-label="Explain trend">?</button></div>
+        <div class="card-b trend">
+          <div><div class="eyebrow" style="margin-bottom:8px">Price change over time</div><div class="bars" id="bars"></div></div>
+          <div>
+            <div class="eyebrow">Where the price sits in its 1-year range <button class="q" data-tip="range52" aria-label="Explain 52 week range">?</button></div>
+            <div class="range"><div class="track"><div class="marker" id="rangeMarker" style="left:50%"></div></div><div class="ends"><span id="rLow">—</span><span id="rHigh">—</span></div></div>
+            <p class="plain" id="rangePlain"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Latest news</h3><span class="small muted">Past week</span></div>
+        <div class="card-b"><ul class="news" id="news"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY PORTFOLIO TAB (Trading 212). -->
+  <section id="view-portfolio" hidden>
+    <div class="banner" id="pfBanner" style="margin-top:20px"></div>
+    <div class="pf-tiles" id="pfTiles"></div>
+
+    <div class="card" style="margin-top:18px" id="pfCheckCard">
+      <div class="card-h"><h3>How a pro would check your portfolio</h3><button class="q" data-tip="diversify" aria-label="What is diversification?">?</button></div>
+      <div class="card-b">
+        <div class="pf-checks" id="pfChecks"></div>
+        <div class="verdict" id="pfVerdict"></div>
+        <div id="pfAsk"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px" id="pfHoldCard">
+      <div class="card-h"><h3>What you own</h3><span class="small muted" id="pfUpdated"></span></div>
+      <div class="card-b"><div class="tbl-wrap"><table class="holdings"><thead><tr><th>Company</th><th class="r">Shares</th><th class="r">Worth now</th><th class="r">Profit / loss <button class="q" data-tip="pl" aria-label="Explain profit and loss">?</button></th><th>Share of your portfolio <button class="q" data-tip="weight" aria-label="Explain share of portfolio">?</button></th><th></th></tr></thead><tbody id="pfRows"></tbody></table></div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px" id="pfSetup">
+      <div class="card-h"><h3 id="pfSetupTitle">Connect your Trading 212 account (read-only)</h3></div>
+      <div class="card-b">
+        <p class="plain" style="margin:0 0 10px">Market Scout can <b>look at</b> your Trading 212 investments. With the settings below it has no way to buy, sell or move money. Your key stays on this computer only.</p>
+        <ol class="steps">
+          <li>In the Trading 212 app or website, open <b>Settings → API (Beta)</b> and accept the notice.</li>
+          <li>Press <b>Generate API key</b> and name it "Market Scout".</li>
+          <li>Permissions: tick <b>only "Account data" and "Portfolio"</b>. Leave everything about <b>orders</b>, <b>pies</b> or <b>history</b> unticked. Without order permissions, the key can't trade.</li>
+          <li>IP access: "Restrict to trusted IPs" is safest if you know your home internet address. Otherwise choose "Unrestricted": the key is read-only, so the worst case is someone seeing your holdings.</li>
+          <li>Copy the <b>API Key</b> and the <b>API Secret</b> (the secret is only shown once) and paste them below.</li>
+        </ol>
+        <div class="pf-form">
+          <label>Account<select id="t212Env"><option value="live">Real money (Invest or Stocks ISA)</option><option value="demo">Practice account</option></select></label>
+          <label>API Key<input id="t212Key" type="text" spellcheck="false" autocomplete="off" placeholder="Paste your API Key"></label>
+          <label>API Secret<input id="t212Secret" type="password" spellcheck="false" autocomplete="off" placeholder="Paste your API Secret"></label>
+        </div>
+        <div id="t212Msg" class="msg info" hidden></div>
+        <div class="row-btns"><button class="btn primary" id="t212Connect">Connect Trading 212</button><button class="btn" id="t212Forget" hidden>Disconnect</button></div>
+        <p class="small muted" style="margin:12px 0 0">Works with Trading 212 <b>Invest</b> and <b>Stocks ISA</b> accounts only (not CFD or SIPP). An Invest account and an ISA each need their own key. Trading 212's API is still in beta, so it may change.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW COMPANIES TAB (IPOs). -->
+  <section id="view-ipos" hidden>
+    <div class="ipo-intro">
+      <div class="card"><div class="card-b" style="padding-top:16px">
+        <h2 style="font-size:22px;margin-bottom:8px">Brand-new companies on the stock market</h2>
+        <p>When a private company sells its shares to the public for the first time, it's called an <b>IPO</b> (Initial Public Offering). It's the moment a company "joins" the stock market and anyone can start buying a piece of it.</p>
+        <p class="muted small">New listings can swing wildly in their first weeks because there's little history to judge them by. Plenty of famous IPOs fell well below their starting price before recovering, and some never did.</p>
+      </div></div>
+      <div class="card"><div class="card-b" style="padding-top:16px">
+        <div class="eyebrow">How to read the cards</div>
+        <ul class="steps small">
+          <li><b>Priced</b>: it has listed. The price is what the first shares were sold for.</li>
+          <li><b>Expected</b>: planned for that date, not trading yet.</li>
+          <li><b>Withdrawn</b>: the company cancelled its listing.</li>
+          <li>Press <b>Research</b> on a listed company to see its live price.</li>
+        </ul>
+      </div></div>
+    </div>
+    <div class="section-h"><h2>Just listed</h2><span class="small muted">Past 30 days</span></div>
+    <div class="ipo-grid" id="ipoPast"></div>
+    <div class="section-h"><h2>Coming soon</h2><span class="small muted">Next 30 days</span></div>
+    <div class="ipo-grid" id="ipoFuture"></div>
+  </section>
+
+  <!-- JARGON BUSTER TAB. The glossary cards are generated from TIPS by JavaScript. -->
+  <section id="view-learn" hidden>
+    <div class="card" style="margin-top:20px"><div class="card-b" style="padding-top:16px">
+      <h2 style="font-size:22px;margin-bottom:8px">How to use Market Scout</h2>
+      <ol class="steps">
+        <li>Type a company name in the search box at the top and pick it from the list.</li>
+        <li>Watch the big price. Green means it's higher than yesterday's close, red means lower.</li>
+        <li>Read "What does this company do?" and the "Key numbers" cards. Every <b>?</b> explains a word.</li>
+        <li>Press <b>+ Add to watchlist</b> to keep an eye on it. Your list keeps updating on its own.</li>
+        <li>Open <b>My portfolio</b> to link your Trading 212 account (read-only) and see how a pro would judge how spread out your money is.</li>
+        <li>Visit <b>New companies</b> to see who has just joined the stock market.</li>
+      </ol>
+    </div></div>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <footer>
+    <p><b>Not financial advice.</b> Market Scout is a learning tool. Nothing here tells you to buy or sell anything. Prices can be delayed or wrong, so check with your broker before acting.</p>
+    <p>Your keys are encrypted on this device with your passcode (AES-256-GCM). Market data from Finnhub (free plan: mainly US-listed companies). Company explanations written by Claude and may be out of date.</p>
+  </footer>
+</div>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<!-- LOCK SCREEN pop-up. -->
+<div class="scrim" id="lock" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lockTitle" style="max-width:400px;text-align:center">
+    <h2 id="lockTitle">Market Scout</h2>
+    <p class="muted" style="margin:0">Locked. Enter your passcode to unlock your keys.</p>
+    <input id="lockPass" class="passin" type="password" inputmode="numeric" autocomplete="off" aria-label="Passcode">
+    <div id="lockMsg" class="msg err" hidden></div>
+    <div class="row-btns" style="justify-content:center"><button class="btn primary" id="unlockBtn">Unlock</button><button class="btn" id="resetBtn">Forgot passcode</button></div>
+  </div>
+</div>
+
+<!-- CREATE PASSCODE pop-up. -->
+<div class="scrim" id="newpass" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="npTitle" style="max-width:440px">
+    <h2 id="npTitle">Create a passcode</h2>
+    <p class="muted" style="margin:0">Your keys will be encrypted on this device with AES-256. Only this passcode unlocks them. Nobody else can see or recover it, so remember it.</p>
+    <label>Passcode (at least 6 digits or characters)<input id="np1" class="passin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <label>Type it again<input id="np2" class="passin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <div id="npMsg" class="msg err" hidden></div>
+    <div class="row-btns"><button class="btn primary" id="npSave">Save and encrypt</button></div>
+  </div>
+</div>
+
+<!-- LIVE DATA SETUP pop-up (Finnhub key). -->
+<div class="scrim" id="setup" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Turn on live prices</h2>
+    <p class="muted" style="margin:0">Market Scout gets its prices from <b>Finnhub</b>, a market-data company with a free plan. You need a free "key" (a password just for data). It takes about two minutes.</p>
+    <ol>
+      <li><div>Open <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io/register</a> and sign up with your email. It's free, no card needed.</div></li>
+      <li><div>Once you're signed in, your <b>API key</b> is shown at the top of your dashboard. It looks like a long jumble of letters and numbers. Copy it.</div></li>
+      <li><div><label for="keyInput">Paste your key here:</label><input id="keyInput" type="text" placeholder="e.g. cr8abc12defg34hijk56" spellcheck="false" autocomplete="off"></div></li>
+      <li><div>Press <b>Connect</b>.<span class="desk-only"> If your computer asks whether Market Scout may "run programs", choose <b>Allow</b>. The app only uses that to download prices with your computer's built-in download tool (curl).</span></div></li>
+    </ol>
+    <div id="setupMsg" class="msg info" hidden></div>
+    <div class="row-btns">
+      <button class="btn primary" id="connectBtn">Connect</button>
+      <button class="btn" id="installBtn" hidden>Install as desktop app</button>
+      <button class="btn" id="demoBtn">Not now</button>
+      <button class="btn" id="forgetBtn" hidden>Remove my key</button>
+    </div>
+    <p class="small muted" style="margin:14px 0 0">Your key is encrypted on this device with your passcode. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+
+// Strict mode: makes JavaScript complain about sloppy mistakes instead of silently allowing them.
+// LESSON: Turn on every safety net your language offers. Errors you see early are cheap to fix.
+"use strict";
+
+// Shortcut: $("price") finds the element on the page with id="price". Saves typing document.getElementById every time.
+const $ = (id) => document.getElementById(id);
+
+// Are we running on the phone website (no Claude around) or inside the Claude app? The rest of the code checks WEB to pick the right way to fetch data.
+const WEB = !window.claude; // standalone copy (phone web app), not inside Claude
+if (WEB) document.documentElement.classList.add("web");
+
+// esc() makes text safe to put on the page. If a news headline contained <script>, it would be shown as text instead of being run as code.
+// LESSON: NEVER put data from the internet straight into a page as HTML. Escape it first. This blocks a whole family of hacks (called XSS).
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// A tiny wrapper around the browser's localStorage (a small notebook the browser keeps for this site).
+// Every read/write is inside try/catch because some browsers (private mode) refuse storage. The app keeps working anyway.
+// LESSON: Wrap anything that can fail in try/catch and decide what should happen instead of crashing.
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("ms_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("ms_" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("ms_" + k); } catch {} },
+};
+
+/* ---------------- plain-English glossary ---------------- */
+
+// Every '?' button in the app looks up its explanation here. Edit these sentences to change what the tooltips say.
+// LESSON: Keep text/content in one place (data), separate from the code that shows it. Easy to edit, hard to break.
+const TIPS = {
+  watchlist: ["Watchlist", "Your personal list of companies to keep an eye on. Prices here keep refreshing by themselves. Adding a company doesn't buy anything."],
+  price: ["Share price", "What one share (one tiny slice of the company) costs right now. It changes every time someone buys or sells."],
+  open: ["Opened at", "The price of the very first trade when the US market opened today (2:30 pm UK time)."],
+  high: ["Today's high", "The most anyone paid for one share today."],
+  low: ["Today's low", "The least anyone paid for one share today."],
+  prevClose: ["Yesterday's close", "The last price when the market shut on the previous trading day. Today's green or red is measured against this."],
+  marketCap: ["Market cap", "The total price tag of the whole company: share price × number of shares. It tells you how big the company is, not whether it's a good buy."],
+  pe: ["P/E ratio (price to earnings)", "How many pounds or dollars investors pay for each 1 of yearly profit. A P/E of 30 means you pay 30 for every 1 the company earns a year. High P/E = people expect fast growth (and it can fall hard if that doesn't happen). The long-run average for big US companies is roughly 15 to 25."],
+  eps: ["EPS (earnings per share)", "The company's profit over the last 12 months, divided by the number of shares. Negative means it lost money."],
+  dividend: ["Dividend yield", "Some companies pay shareholders cash out of their profits. The yield is that yearly cash as a % of the share price. 3% means about 3 back per 100 invested, per year."],
+  range52: ["52-week range", "The lowest and highest prices over the past year. It shows whether the price is near its top, its bottom, or in between."],
+  beta: ["Beta (how bumpy)", "How much the share tends to swing compared with the whole market. 1 = moves like the market. 2 = swings about twice as much, up and down. Under 1 = calmer."],
+  revGrowth: ["Revenue growth", "How much more (or less) the company sold compared with a year ago. Revenue is all the money coming in, before costs."],
+  margin: ["Profit margin", "Out of every 100 the company takes in, how much is left as profit after all its costs."],
+  sharesOut: ["Shares outstanding", "How many shares exist in total. Market cap = this × the share price."],
+  ipo: ["IPO", "Initial Public Offering: the day a company first sells shares on the stock market."],
+  ticker: ["Ticker", "The short code a company trades under, like AAPL for Apple. You type it into a trading app to find the company."],
+  exchange: ["Exchange", "The marketplace where the shares are bought and sold, like the NASDAQ or the New York Stock Exchange (NYSE)."],
+  trend: ["Trend", "Whether the price has mostly been rising or falling over a period. Past moves don't predict the future, but they show the company's recent story."],
+  pro: ["Pro scorecard", "Big investment firms usually check a company from several angles: is it cheap or pricey (value), is it growing (growth), is it a well-run money-maker (quality), is the price heading up (momentum), and how risky is it (safety). No company passes everything. This is a learning checklist, not a buy or sell signal."],
+  value: ["Value", "Are you paying a fair price for what the company earns and sells? Value investors like buying good companies when they're cheap."],
+  growth: ["Growth", "Are sales and profits getting bigger quickly? Growth investors will pay more for companies expanding fast."],
+  quality: ["Quality", "Is it a strong, well-run business? High profit margins, good returns on shareholders' money and not too much debt."],
+  momentum: ["Momentum", "Has the price been rising? Some professionals prefer to buy things that are already going up and avoid falling ones."],
+  safety: ["Safety", "How likely is a rough ride? Big, steady companies with cash to pay their bills are usually less risky."],
+  ps: ["Price to sales (P/S)", "Company value divided by a year of sales. 3 means you pay 3 for every 1 of yearly sales. Fast growers often have high P/S."],
+  roe: ["Return on equity (ROE)", "How much profit the company makes from the money its owners have put in. Above 15% a year is usually seen as good."],
+  debt: ["Debt to equity", "How much the company has borrowed compared with what its owners have put in. Under 1 means it owes less than its owners' stake."],
+  diversify: ["Diversification", "Not putting all your eggs in one basket. If one company has a bad year, a spread-out portfolio barely notices. Pros spread money across many companies, industries and countries, often using index funds that hold hundreds of companies at once."],
+  pl: ["Profit / loss", "How much more (or less) your shares are worth now than what you paid. It's only \"on paper\" until you sell."],
+  weight: ["Share of your portfolio", "What slice of your invested money is in this one holding. Many professionals keep any single company under about 5 to 10%."],
+  ipoPrice: ["IPO price", "The price the first shares were sold for. After that, anyone can trade them and the price moves freely."],
+};
+
+/* ---------------- state ---------------- */
+
+// S = the app's STATE: everything the app currently knows (which company is selected, latest prices, your watchlist...).
+// Screens are drawn FROM this state. Change the state, then redraw. This idea is the heart of most modern apps.
+const S = {
+  mode: "off",             // off | live
+  transport: null,         // fetch | curl
+  key: "",
+  watch: store.get("watch", ["AAPL", "NVDA", "MSFT", "AMZN", "TSLA", "GOOGL"]),
+  sel: store.get("sel", "NVDA"),
+  quotes: {}, ticks: {}, names: store.get("names", {}),
+  profile: {}, metric: {}, news: {}, explain: store.get("explain", {}),
+  marketOpen: null, lastQuoteAt: 0, ipos: null, tick: 0, wIdx: 0,
+  inflight: new Set(), backoffUntil: 0, calls: [],
+};
+
+// These get filled in later if Claude's desktop features are available. null means 'not available (yet)'.
+let desktop = null, sample = null;
+
+/* ---------------- formatting ---------------- */
+
+// Formatting helpers: turn raw numbers like 177.2 into '$177.20' or '+0.68%'. '—' is shown when a number is missing.
+const money = (v, cur = "USD") => v == null || isNaN(v) ? "—" : (cur === "USD" ? "$" : "") + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur && cur !== "USD" ? " " + cur : "");
+const pct = (v) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
+const dir = (v) => v > 0 ? "up" : v < 0 ? "down" : "flat";
+
+// Turns market cap in millions into friendly text: 4300000 -> '$4.30T' and '4.30 trillion dollars'.
+function bigMoney(millions) {
+  if (millions == null || isNaN(millions) || millions <= 0) return ["—", ""];
+  const v = millions * 1e6;
+  if (v >= 1e12) return ["$" + (v / 1e12).toFixed(2) + "T", (v / 1e12).toFixed(2) + " trillion dollars"];
+  if (v >= 1e9) return ["$" + (v / 1e9).toFixed(1) + "B", (v / 1e9).toFixed(1) + " billion dollars"];
+  return ["$" + (v / 1e6).toFixed(0) + "M", (v / 1e6).toFixed(0) + " million dollars"];
+}
+
+// 'just now', '12s ago', '3 min ago' for the 'Updated' labels.
+function ago(ms) { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 2 ? "just now" : s < 60 ? s + "s ago" : Math.round(s / 60) + " min ago"; }
+const isoDay = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+
+/* ---------------- data access ---------------- */
+
+// Every Finnhub request starts with this address. Change it in ONE place if Finnhub ever moves.
+// LESSON: Never repeat a magic value. Give it a name once and reuse the name.
+const BASE = "https://finnhub.io/api/v1/";
+
+// Counts how many requests we made in the last 60 seconds. Finnhub's free plan allows about 60 a minute.
+function within60() { const now = Date.now(); S.calls = S.calls.filter((t) => now - t < 60000); return S.calls.length; }
+
+// THE ONE DOOR to Finnhub. Every price, profile and news request goes through here. It:
+//  1) refuses to run if live data is off,  2) keeps us under the rate limit,
+//  3) chooses curl (desktop app) or fetch (phone),  4) turns the reply into data,  5) handles errors.
+// 'background' requests (auto-refreshes) give way so things you clicked on are never blocked.
+// LESSON: Put all talking-to-the-outside-world code in one function. Fix a bug once, it's fixed everywhere.
+async function api(path, params = {}, background = false) {
+  if (S.mode !== "live") return null;
+  if (Date.now() < S.backoffUntil) return null;
+  const used = within60();
+  if (background && used >= 44) return null;      // keep room for things you click on
+  if (used >= 57) { await new Promise((r) => setTimeout(r, 1500)); }
+  S.calls.push(Date.now());
+  const qs = new URLSearchParams({ ...params, token: S.key }).toString();
+  const url = BASE + path + "?" + qs;
+  let body;
+  if (S.transport === "curl") body = await curlGet(url);
+  else { const r = await fetch(url); if (r.status === 429) { S.backoffUntil = Date.now() + 20000; return null; } body = await r.text(); }
+  let data; try { data = JSON.parse(body); } catch { throw new Error("Unexpected reply from Finnhub"); }
+  if (data && typeof data === "object" && !Array.isArray(data) && data.error) {
+    if (/limit/i.test(data.error)) { S.backoffUntil = Date.now() + 20000; return null; }
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+// Desktop app only: asks your computer's built-in 'curl' tool to download the address.
+// The regex check first makes sure the address really is a Finnhub one, so nothing else can ever be run.
+// LESSON: When your code runs commands on a computer, check the input is EXACTLY what you expect (an allow-list).
+async function curlGet(url) {
+  if (!/^https:\/\/finnhub\.io\/api\/v1\/[A-Za-z0-9/_\-]+\?[A-Za-z0-9=&%._+\-:]*$/.test(url)) throw new Error("Blocked an unusual address");
+  const r = await desktop.childProcess.exec('curl -s -m 10 "' + url + '"', { timeout: 15000 });
+  if (r.code !== 0 && !r.stdout) throw new Error("Couldn't reach Finnhub. Check your internet connection.");
+  return r.stdout;
+}
+
+// Quick test: can this window talk to Finnhub directly? Gives up after 5 seconds (AbortController) instead of hanging forever.
+async function tryFetch(key) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(BASE + "quote?symbol=AAPL&token=" + encodeURIComponent(key), { signal: ctl.signal });
+    clearTimeout(t); return await r.json();
+  } catch { return null; }
+}
+
+/* ---------------- quotes + ticks ---------------- */
+
+// Adds one price point to a company's live chart line. Keeps at most 900 points so memory doesn't grow forever.
+function pushTick(sym, p, t = Date.now()) {
+  if (p == null || isNaN(p)) return;
+  const arr = S.ticks[sym] || (S.ticks[sym] = []);
+  const last = arr[arr.length - 1];
+  if (last && t - last.t < 400) return;
+  arr.push({ t, p });
+  if (arr.length > 900) arr.shift();
+}
+
+// Fetches the latest price for one company, saves it in S.quotes, then redraws the bits of screen that show it.
+// 'inflight' stops us asking for the same company twice at once.
+async function pollQuote(sym, background = true) {
+  if (S.inflight.has(sym)) return;
+  S.inflight.add(sym);
+  try {
+    const q = await api("quote", { symbol: sym }, background);
+    if (q && q.c) {
+      const prev = S.quotes[sym]?.c;
+      S.quotes[sym] = { ...q, at: Date.now() };
+      pushTick(sym, q.c);
+      if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); drawChart(); }
+      renderWatchRow(sym);
+    }
+  } catch (e) { if (/key|access/i.test(e.message)) showBanner("err", "Finnhub didn't accept your key: " + e.message, "Fix setup"); }
+  finally { S.inflight.delete(sym); }
+}
+/* ---------------- rendering: watchlist ---------------- */
+
+// Builds the whole watchlist from S.watch. 'render' = draw state onto the screen.
+function renderWatch() {
+  const ul = $("watchlist"); ul.innerHTML = "";
+  if (!S.watch.length) { ul.innerHTML = '<li class="foot">Your watchlist is empty. Search for a company and press "+ Add to watchlist".</li>'; return; }
+  for (const sym of S.watch) {
+    const li = document.createElement("li"); li.dataset.sym = sym;
+    li.innerHTML = `<button class="row" aria-current="${sym === S.sel}"><span style="min-width:0"><span class="sym">${esc(sym)}</span><div class="nm">${esc(S.names[sym] || "")}</div></span><canvas width="128" height="48" aria-hidden="true"></canvas><span class="px"><div class="p">—</div><div class="chg flat">—</div></span></button>`;
+    li.querySelector("button").onclick = () => select(sym);
+    ul.appendChild(li); renderWatchRow(sym);
+  }
+}
+
+// Updates just ONE row (cheaper than rebuilding the whole list every second).
+function renderWatchRow(sym) {
+  const li = document.querySelector(`#watchlist li[data-sym="${CSS.escape(sym)}"]`); if (!li) return;
+  const q = S.quotes[sym];
+  li.querySelector(".nm").textContent = S.names[sym] || "";
+  if (q) {
+    li.querySelector(".p").textContent = money(q.c);
+    const c = li.querySelector(".chg"); c.textContent = pct(q.dp); c.className = "chg " + dir(q.dp);
+  }
+  spark(li.querySelector("canvas"), S.ticks[sym], q?.pc);
+}
+
+// Reads a colour token from the CSS (e.g. --up) so the canvas charts use the same colours as the rest of the theme.
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+// Draws the tiny 'sparkline' chart in each watchlist row on a <canvas> (a drawing surface).
+function spark(cv, pts, pc) {
+  const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!pts || pts.length < 2) return;
+  const ps = pts.map((x) => x.p); const mn = Math.min(...ps, pc ?? Infinity), mx = Math.max(...ps, pc ?? -Infinity); const rg = mx - mn || 1;
+  const X = (i) => 2 + i / (ps.length - 1) * (cv.width - 4), Y = (v) => cv.height - 4 - (v - mn) / rg * (cv.height - 8);
+  if (pc != null) { ctx.strokeStyle = css("--line"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Y(pc)); ctx.lineTo(cv.width, Y(pc)); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.strokeStyle = css(ps[ps.length - 1] >= (pc ?? ps[0]) ? "--up" : "--down"); ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+  ctx.beginPath(); ps.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke();
+}
+
+/* ---------------- rendering: selected company ---------------- */
+
+// Shows the big price, the +/- chip, the plain-English sentence and today's open/high/low.
+// When the price moves it adds 'flash-up' or 'flash-down' for a brief glow.
+function renderPrice(prev) {
+  const q = S.quotes[S.sel]; const el = $("price");
+  if (!q) { el.textContent = "—"; $("chg").textContent = "—"; $("pricePlain").textContent = S.mode === "live" ? "Fetching the latest price…" : ""; return; }
+  el.textContent = money(q.c, S.profile[S.sel]?.currency || "USD");
+  if (prev != null && prev !== q.c) { el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
+  const c = $("chg"); c.textContent = (q.d > 0 ? "+" : "") + (q.d ?? 0).toFixed(2) + "  (" + pct(q.dp) + ")"; c.className = "chip " + dir(q.dp);
+  const nm = S.profile[S.sel]?.name || S.names[S.sel] || S.sel;
+  $("pricePlain").textContent = q.dp > 0 ? `One ${nm} share costs ${money(q.c)} right now. That's ${money(Math.abs(q.d))} more than at yesterday's close: if you owned £/$100 worth yesterday, it'd be worth about ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
+    : q.dp < 0 ? `One ${nm} share costs ${money(q.c)} right now. That's ${money(Math.abs(q.d))} less than at yesterday's close: £/$100 worth yesterday would be worth about ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
+    : `One ${nm} share costs ${money(q.c)} right now, the same as yesterday's close.`;
+  $("dOpen").textContent = money(q.o); $("dHigh").textContent = money(q.h); $("dLow").textContent = money(q.l); $("dPrev").textContent = money(q.pc);
+  renderRangeMarker();
+}
+
+// Draws the big live chart by hand: grid lines, price labels, the dashed 'yesterday' line, the filled area and the pulsing dot.
+// devicePixelRatio makes it sharp on Retina/iPhone screens.
+// LESSON: A chart is just maths: map each price to an x,y position (the X() and Y() helpers) and draw lines between them.
+function drawChart() {
+  const cv = $("chart"); const box = cv.getBoundingClientRect(); if (!box.width) return;
+  const dpr = window.devicePixelRatio || 1; cv.width = box.width * dpr; cv.height = box.height * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, box.width, box.height);
+  const pts = S.ticks[S.sel] || []; const q = S.quotes[S.sel]; const W = box.width, H = box.height;
+  const padL = 8, padR = 74, padT = 12, padB = 24;
+  ctx.font = "12px " + css("--f-num"); ctx.fillStyle = css("--muted");
+  if (pts.length < 2) { ctx.fillText(S.mode === "live" ? "Collecting live prices… the line grows as new prices arrive." : "", padL, H / 2); return; }
+  const ps = pts.map((x) => x.p); let mn = Math.min(...ps), mx = Math.max(...ps);
+  if (q?.pc && Math.abs(q.pc - mn) / mn < 0.03 && Math.abs(q.pc - mx) / mx < 0.03) { mn = Math.min(mn, q.pc); mx = Math.max(mx, q.pc); }
+  const rg = (mx - mn) || mx * 0.002; mn -= rg * 0.08; mx += rg * 0.08;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t; const tr = Math.max(1, t1 - t0);
+  const X = (t) => padL + (t - t0) / tr * (W - padL - padR), Y = (v) => padT + (1 - (v - mn) / (mx - mn)) * (H - padT - padB);
+  // grid + labels
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted");
+  for (let i = 0; i <= 3; i++) { const v = mn + (mx - mn) * i / 3; const y = Y(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(money(v), W - padR + 8, y + 4); }
+  const tf = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  ctx.fillText(tf(t0), padL, H - 6); const e = tf(t1); ctx.fillText(e, W - padR - ctx.measureText(e).width, H - 6);
+  // previous close
+  if (q?.pc && q.pc >= mn && q.pc <= mx) { ctx.setLineDash([5, 4]); ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(padL, Y(q.pc)); ctx.lineTo(W - padR, Y(q.pc)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText("yesterday", padL + 4, Y(q.pc) - 5); }
+  const upc = css(ps[ps.length - 1] >= (q?.pc ?? ps[0]) ? "--up" : "--down");
+  // area
+  const g = ctx.createLinearGradient(0, padT, 0, H - padB); g.addColorStop(0, upc + "40"); g.addColorStop(1, upc + "00");
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); ctx.strokeStyle = upc; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
+  const lx = X(t1), ly = Y(ps[ps.length - 1]); ctx.fillStyle = upc; ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(lx, ly, 9 + (S.tick % 2) * 2, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+// The small sentence under the chart explaining what you're looking at.
+function chartNote() {
+  const n = S.ticks[S.sel]?.length || 0;
+  $("chartNote").textContent = S.mode !== "live" ? ""
+    : S.marketOpen === false ? `The US market is closed, so the price isn't moving. It reopens at 2:30 pm UK time on weekdays. ${n} price checks so far.`
+    : `Live line built from ${n} price checks since you opened this company. A new point arrives about every 2 seconds. The dashed line is yesterday's closing price.`;
+}
+
+
+// Builds one 'Key numbers' card. Called once per number, so every card looks identical.
+// LESSON: If you copy-paste the same HTML 3+ times, make it a function instead.
+function metricCard(tip, label, value, sentence, badge) {
+  return `<div class="metric"><span class="lbl">${esc(label)} <button class="q" data-tip="${tip}" aria-label="Explain ${esc(label)}">?</button></span><div class="v">${esc(value)}</div>${badge ? `<span class="badge ${badge[0]}">${esc(badge[1])}</span>` : ""}<div class="s">${esc(sentence)}</div></div>`;
+}
+
+// Draws everything about the selected company: facts, key-number cards with verdicts, trend bars, scorecard, explanation, news.
+// The if/else ladders (pe < 15 ... pe <= 25 ...) are where numbers become plain-English judgements.
+function renderCompany() {
+  const sym = S.sel; const p = S.profile[sym] || {}; const m = S.metric[sym] || {};
+  const name = p.name || S.names[sym] || sym;
+  $("coName").textContent = name; $("coSym").textContent = sym; $("coTile").textContent = (name || sym)[0].toUpperCase();
+  $("coMeta").textContent = [p.exchange, p.finnhubIndustry].filter(Boolean).join(" · ");
+  const inW = S.watch.includes(sym); const sb = $("starBtn"); sb.setAttribute("aria-pressed", inW); sb.textContent = inW ? "✓ On your watchlist" : "+ Add to watchlist";
+  document.querySelectorAll("#watchlist button.row").forEach((b) => b.setAttribute("aria-current", b.closest("li").dataset.sym === sym));
+
+  // facts
+  const facts = [];
+  const [mc, mcWords] = bigMoney(p.marketCapitalization ?? m.marketCapitalization);
+  if (p.finnhubIndustry) facts.push(["Industry", p.finnhubIndustry]);
+  if (p.country) facts.push(["Based in", p.country === "US" ? "United States" : p.country]);
+  if (p.exchange) facts.push(["Trades on", p.exchange.replace(/ NATIONAL MARKET| GLOBAL SELECT/i, "")]);
+  if (p.ipo) { const yrs = Math.floor((Date.now() - new Date(p.ipo)) / 3.156e10); facts.push(["On the stock market since", new Date(p.ipo).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) + (yrs > 0 ? ` (${yrs} yrs)` : " (new!)")]); }
+  if (p.shareOutstanding) facts.push(["Shares in existence", (p.shareOutstanding / 1000).toFixed(2) + " billion"]);
+  if (p.currency) facts.push(["Priced in", p.currency === "USD" ? "US dollars" : p.currency]);
+  $("facts").innerHTML = facts.length ? facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")
+    + (p.weburl && /^https:\/\//.test(p.weburl) ? `<div><dt>Website</dt><dd><a href="${esc(p.weburl)}" target="_blank" rel="noopener">${esc(p.weburl.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></dd></div>` : "")
+    : '<p class="muted small">Loading company details…</p>';
+
+  // metrics
+  const pe = m.peTTM ?? m.peBasicExclExtraTTM ?? m.peExclExtraTTM; const eps = m.epsTTM ?? m.epsBasicExclExtraItemsTTM ?? m.epsExclExtraItemsTTM;
+  const div = m.dividendYieldIndicatedAnnual ?? m.currentDividendYieldTTM; const beta = m.beta; const rev = m.revenueGrowthTTMYoy; const mar = m.netProfitMarginTTM;
+  const capM = p.marketCapitalization ?? m.marketCapitalization;
+  const size = capM >= 200000 ? ["good", "Mega company"] : capM >= 10000 ? ["good", "Large company"] : capM >= 2000 ? ["mid", "Mid-sized"] : capM > 0 ? ["mid", "Small company"] : null;
+  const cards = [];
+  cards.push(metricCard("marketCap", "Market cap", mc, capM ? `The whole company is valued at about ${mcWords}. ${capM >= 200000 ? "That makes it one of the biggest companies in the world." : capM >= 10000 ? "A big, well-established company." : capM >= 2000 ? "A medium-sized company: room to grow, a bit riskier." : "A small company: can grow fast but is usually riskier."}` : "Not available yet.", size));
+  cards.push(metricCard("pe", "P/E ratio", pe != null ? pe.toFixed(1) : "—",
+    pe == null ? "Not available. Often this means the company isn't making a profit yet." : pe < 0 ? "Negative: the company lost money over the last year." : `Investors pay about ${pe.toFixed(0)} for each 1 of yearly profit. ${pe < 15 ? "That's cheap compared with most big companies, sometimes a sign of slow growth or worries." : pe <= 25 ? "That's around the long-run average." : pe <= 50 ? "Above average: investors expect strong growth." : "Very high: investors expect a lot of growth, and the price can drop sharply if it disappoints."}`,
+    pe == null || pe < 0 ? ["bad", "No profit"] : pe < 15 ? ["good", "Low"] : pe <= 25 ? ["good", "Average"] : pe <= 50 ? ["mid", "High"] : ["bad", "Very high"]));
+  cards.push(metricCard("eps", "Profit per share (EPS)", eps != null ? money(eps) : "—", eps == null ? "Not available." : eps > 0 ? `Over the last 12 months the company earned about ${money(eps)} of profit for every share.` : `It lost about ${money(Math.abs(eps))} per share over the last 12 months.`, eps == null ? null : eps > 0 ? ["good", "Profitable"] : ["bad", "Losing money"]));
+  cards.push(metricCard("dividend", "Dividend yield", div ? div.toFixed(2) + "%" : "0%", div > 0.05 ? `Pays shareholders roughly ${(div).toFixed(2)} in cash per year for every 100 invested.` : "Doesn't pay a meaningful dividend. It keeps its profits to grow the business instead.", div > 0.05 ? ["good", "Pays you cash"] : ["", "No dividend"]));
+  cards.push(metricCard("beta", "How bumpy (beta)", beta != null ? beta.toFixed(2) : "—", beta == null ? "Not available." : `${beta > 1.2 ? `Tends to swing about ${beta.toFixed(1)}× as much as the overall market: bigger rises and bigger falls.` : beta >= 0.8 ? "Moves roughly in line with the overall market." : "Calmer than the overall market."}`, beta == null ? null : beta > 1.5 ? ["bad", "Very bumpy"] : beta > 1.2 ? ["mid", "Bumpy"] : ["good", "Steady"]));
+  cards.push(metricCard("revGrowth", "Sales growth (1 yr)", rev != null ? pct(rev) : "—", rev == null ? "Not available." : rev >= 0 ? `It sold ${Math.abs(rev).toFixed(0)}% more than a year earlier.` : `It sold ${Math.abs(rev).toFixed(0)}% less than a year earlier.`, rev == null ? null : rev > 15 ? ["good", "Growing fast"] : rev >= 0 ? ["mid", "Growing"] : ["bad", "Shrinking"]));
+  cards.push(metricCard("margin", "Profit margin", mar != null ? mar.toFixed(1) + "%" : "—", mar == null ? "Not available." : mar > 0 ? `Out of every 100 it takes in, about ${mar.toFixed(0)} is left as profit.` : "It spends more than it takes in, so there's no profit right now.", mar == null ? null : mar > 20 ? ["good", "Very profitable"] : mar > 0 ? ["mid", "Profitable"] : ["bad", "Loss-making"]));
+  $("metrics").innerHTML = cards.join("");
+
+  // trend bars
+  const rs = [["5 days", m["5DayPriceReturnDaily"]], ["This month", m.monthToDatePriceReturnDaily], ["3 months", m["13WeekPriceReturnDaily"]], ["6 months", m["26WeekPriceReturnDaily"]], ["1 year", m["52WeekPriceReturnDaily"]], ["This year", m.yearToDatePriceReturnDaily]];
+  const maxAbs = Math.max(10, ...rs.map(([, v]) => Math.abs(v || 0)));
+  $("bars").innerHTML = rs.map(([k, v]) => { if (v == null) return `<div class="bar"><span>${k}</span><div class="track"></div><span class="val flat">—</span></div>`;
+    const w = Math.abs(v) / maxAbs * 50; const col = v >= 0 ? "var(--up)" : "var(--down)";
+    return `<div class="bar"><span>${k}</span><div class="track"><div class="fill" style="background:${col};${v >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></div></div><span class="val ${dir(v)}">${pct(v)}</span></div>`; }).join("");
+  renderRangeMarker();
+  renderPro();
+  renderExplain();
+  renderNews();
+  chartNote();
+}
+
+// The PRO SCORECARD rules. Five lenses (value, growth, quality, momentum, safety), three tests each.
+// Each test returns pass / fail / na (data missing). Tweak the thresholds here to change the rules.
+function lensData() {
+  const sym = S.sel, m = S.metric[sym] || {}, p = S.profile[sym] || {};
+  const pe = m.peTTM ?? m.peBasicExclExtraTTM ?? m.peExclExtraTTM, ps = m.psTTM ?? m.psAnnual, epsg = m.epsGrowthTTMYoy, rev = m.revenueGrowthTTMYoy, rev5 = m.revenueGrowth5Y;
+  const mar = m.netProfitMarginTTM, roe = m.roeTTM ?? m.roeRfy, de = m["totalDebt/totalEquityQuarterly"] ?? m["totalDebt/totalEquityAnnual"], cr = m.currentRatioQuarterly ?? m.currentRatioAnnual;
+  const r52 = m["52WeekPriceReturnDaily"], r26 = m["26WeekPriceReturnDaily"], lo = m["52WeekLow"], hi = m["52WeekHigh"], c = S.quotes[sym]?.c;
+  const pos = lo && hi && c ? (c - lo) / (hi - lo) : null; const beta = m.beta; const cap = p.marketCapitalization ?? m.marketCapitalization;
+  const f = (v, d = 1) => v == null ? "n/a" : Number(v).toFixed(d);
+  const ck = (v, ok, txt) => ({ s: v == null || (typeof v === "number" && isNaN(v)) ? "na" : ok ? "pass" : "fail", t: txt });
+  return [
+    { key: "value", name: "Value", ask: "Am I paying a fair price?", checks: [
+      ck(pe, pe > 0 && pe <= 25, `P/E is ${f(pe)}: ${pe > 0 && pe <= 25 ? "at or below the usual 15 to 25 range" : pe > 25 ? "pricier than the usual 15 to 25 range" : "no profit to compare against"}`),
+      ck(ps, ps <= 5, `Price to sales is ${f(ps)}: ${ps <= 5 ? "reasonable for what it sells" : "you pay a lot for each 1 of sales"}`),
+      ck(pe != null && epsg != null ? 1 : null, pe > 0 && epsg > 0 && pe / epsg <= 1.5, pe > 0 && epsg > 0 ? `Price vs growth (PEG) is ${f(pe / epsg, 2)}: ${pe / epsg <= 1.5 ? "fast profit growth helps justify the price" : "the price runs ahead of profit growth"}` : "Profit isn't growing, so a high price is harder to justify") ] },
+    { key: "growth", name: "Growth", ask: "Is the business getting bigger?", checks: [
+      ck(rev, rev >= 10, `Sales ${rev >= 0 ? "grew" : "shrank"} ${f(Math.abs(rev ?? 0), 0)}% in the last year`),
+      ck(epsg, epsg >= 10, `Profit per share ${epsg >= 0 ? "grew" : "fell"} ${f(Math.abs(epsg ?? 0), 0)}% in the last year`),
+      ck(rev5, rev5 >= 10, `Over 5 years, sales grew about ${f(rev5, 0)}% a year`) ] },
+    { key: "quality", name: "Quality", ask: "Is it a strong, well-run business?", checks: [
+      ck(mar, mar >= 15, `Keeps ${f(mar, 0)} of every 100 in sales as profit`),
+      ck(roe, roe >= 15, `Return on owners' money (ROE) is ${f(roe, 0)}% a year`),
+      ck(de, de <= 1, `Debt is ${f(de, 2)}× the owners' stake: ${de <= 1 ? "manageable" : "fairly heavy borrowing"}`) ] },
+    { key: "momentum", name: "Momentum", ask: "Is the price heading up?", checks: [
+      ck(r52, r52 > 0, `Price is ${r52 >= 0 ? "up" : "down"} ${f(Math.abs(r52 ?? 0), 0)}% over the past year`),
+      ck(r26, r26 > 0, `Price is ${r26 >= 0 ? "up" : "down"} ${f(Math.abs(r26 ?? 0), 0)}% over 6 months`),
+      ck(pos, pos >= 0.5, pos == null ? "1-year range not available" : `Sitting in the ${pos >= 0.5 ? "top" : "bottom"} half of its 1-year range`) ] },
+    { key: "safety", name: "Safety", ask: "How rough could the ride be?", checks: [
+      ck(beta, beta <= 1.3, `Swings ${f(beta, 1)}× as much as the market`),
+      ck(cap, cap >= 10000, cap ? `${cap >= 10000 ? "Large" : "Smaller"} company (${bigMoney(cap)[0]}): ${cap >= 10000 ? "usually more stable" : "usually bumpier"}` : "Size not available"),
+      ck(cr, cr >= 1, `Has ${f(cr, 2)}× the short-term cash and assets it needs to pay near-term bills`) ] },
+  ];
+}
+
+// Draws the scorecard and writes the summary (e.g. 'classic growth stock profile').
+function renderPro() {
+  const L = lensData();
+  $("lenses").innerHTML = L.map((l) => {
+    const pass = l.checks.filter((c) => c.s === "pass").length;
+    const ic = { pass: "✓", fail: "✗", na: "?" };
+    return `<div class="lens"><div class="lens-h"><b>${l.name}</b><button class="q" data-tip="${l.key}" aria-label="Explain ${l.name}">?</button><span class="meter" aria-label="${pass} of 3 tests passed">${[0, 1, 2].map((i) => `<i class="${i < pass ? "on" : ""}"></i>`).join("")}</span></div><div class="ask">${l.ask}</div><ul class="checks">${l.checks.map((c) => `<li><span class="ic ${c.s}">${ic[c.s]}</span><span>${esc(c.t)}</span></li>`).join("")}</ul></div>`;
+  }).join("");
+  const known = L.filter((l) => l.checks.some((c) => c.s !== "na"));
+  if (!known.length) { $("verdict").innerHTML = '<p class="muted">Loading the numbers…</p>'; renderProAsk(); return; }
+  const sc = (l) => l.checks.filter((c) => c.s === "pass").length;
+  const strong = known.filter((l) => sc(l) >= 2).map((l) => l.name.toLowerCase()), weak = known.filter((l) => sc(l) <= 1).map((l) => l.name.toLowerCase());
+  const list = (a) => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0];
+  const nm = S.profile[S.sel]?.name || S.names[S.sel] || S.sel;
+  const style = strong.includes("growth") && weak.includes("value") ? "This is the classic profile of a growth stock: investors are paying up today for expected future growth. If that growth slows, the price can fall hard."
+    : strong.includes("value") && weak.includes("growth") ? "This looks like a value-style stock: cheaper, but not growing fast. Pros would ask whether it's cheap for a good reason."
+    : strong.includes("quality") && strong.includes("safety") ? "It looks like a sturdy, established business, the kind many long-term investors hold as a core position."
+    : weak.includes("safety") ? "It's on the riskier side, so pros would keep only a small amount of their money in it."
+    : "It's a mixed picture, which is normal: very few companies pass every test.";
+  $("verdict").innerHTML = `<p><b>Summary for ${esc(nm)}:</b> ${strong.length ? "strong on " + esc(list(strong)) : "no lens scores strongly"}${weak.length ? "; weaker on " + esc(list(weak)) : ""}.</p><p>${esc(style)}</p><p class="small muted">Pros also never bet everything on one company: a common rule is to keep any single share under about 5% of your total investments. This scorecard is for learning, not a signal to buy or sell.</p>`;
+  renderProAsk();
+}
+
+// Shows Claude's pro-style briefing if we have one, or the button to ask for one.
+function renderProAsk() {
+  const sym = S.sel, box = $("proAsk"); const b = S.brief?.[sym];
+  if (b) {
+    const li = (a) => (Array.isArray(a) ? a : [a]).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("");
+    box.innerHTML = `<div class="brief"><div><h4>What a fan would say</h4><ul>${li(b.bull)}</ul></div><div><h4>What a sceptic would say</h4><ul>${li(b.bear)}</ul></div><div><h4>Questions a pro would ask next</h4><ul>${li(b.questions)}</ul></div></div><p class="source">Written by Claude from the numbers above plus general knowledge; it may be out of date. Not advice.</p>`;
+    return;
+  }
+  if (!sample) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="row-btns"><button class="btn primary" id="proBtn">Get a pro-style briefing</button></div><p class="source">Claude weighs the case for and against, the way an analyst team would, and lists what to check next.</p>`;
+  $("proBtn").onclick = () => proBrief(sym);
+}
+
+// Asks Claude for the case for and against. Note the prompt: clear instructions, the real numbers, and an exact JSON format to reply in.
+// LESSON: When asking an AI from code, demand a fixed format (JSON) so your code can read the answer reliably.
+async function proBrief(sym) {
+  const box = $("proAsk"); box.innerHTML = '<p class="muted" style="margin-top:12px">Thinking it through like an analyst team… this can take up to half a minute.</p>';
+  const facts = lensData().map((l) => l.name + ": " + l.checks.map((c) => c.t + (c.s === "na" ? "" : c.s === "pass" ? " (pass)" : " (fail)")).join("; ")).join("\n");
+  const p = S.profile[sym] || {};
+  const prompt = `You are helping a complete beginner in the UK learn how professional investors research a company. Company: ${p.name || S.names[sym] || sym} (ticker ${sym}${p.finnhubIndustry ? ", industry " + p.finnhubIndustry : ""}).
+Current numbers:\n${facts}
+Think like a team combining value, growth, quality and risk-focused investors. Return ONLY a JSON object with:
+"bull": array of 3 short sentences making the best case for the company,
+"bear": array of 3 short sentences making the best case against it (risks),
+"questions": array of 3 short questions a professional would research next.
+Plain everyday English, no jargon without explanation, no buy/sell/hold recommendation, no price targets, don't name or imitate specific famous investors.`;
+  try {
+    const r = await sample.json(prompt);
+    if (!r || !r.bull) throw new Error("empty");
+    S.brief = S.brief || {}; S.brief[sym] = { bull: r.bull, bear: r.bear, questions: r.questions };
+    if (S.sel === sym) renderProAsk();
+  } catch (e) { box.innerHTML = `<p class="muted" style="margin-top:12px">${e?.code === "not_granted" ? "Claude briefings are turned off for this app." : "Couldn't get a briefing right now. Try again in a minute."}</p>`; }
+}
+
+// Places the dot on the 1-year low-to-high bar.
+function renderRangeMarker() {
+  const m = S.metric[S.sel] || {}; const lo = m["52WeekLow"], hi = m["52WeekHigh"], c = S.quotes[S.sel]?.c;
+  $("rLow").textContent = "Low " + money(lo); $("rHigh").textContent = "High " + money(hi);
+  if (lo && hi && c) {
+    const pos = Math.min(1, Math.max(0, (c - lo) / (hi - lo))); $("rangeMarker").style.left = pos * 100 + "%";
+    $("rangePlain").textContent = pos > 0.85 ? "The price is near its highest level of the past year." : pos < 0.15 ? "The price is near its lowest level of the past year." : `The price is about ${Math.round(pos * 100)}% of the way from its 1-year low to its 1-year high.`;
+  } else $("rangePlain").textContent = "";
+}
+
+// The 'What does this company do?' card.
+function renderExplain() {
+  const sym = S.sel; const box = $("explain"); const ex = S.explain[sym];
+  if (ex) {
+    box.innerHTML = `<h4>What they do</h4><p>${esc(ex.what)}</p><h4>How they make money</h4><p>${esc(ex.money)}</p><h4>Something to watch</h4><p>${esc(ex.watch)}</p><p class="source">Written by Claude from general knowledge; it may be out of date.</p>`;
+    return;
+  }
+  box.innerHTML = sample ? `<p class="muted">Want this company explained in everyday words?</p><button class="btn primary" id="explainBtn">Explain ${esc(S.profile[sym]?.name || sym)} simply</button><p class="source">Claude writes a short, plain-English summary. It uses a little of your Claude usage.</p>`
+    : `<p class="muted">Open the "Quick facts" and "Key numbers" cards to learn about ${esc(S.profile[sym]?.name || sym)}. Plain-English summaries appear when this app is opened inside Claude.</p>`;
+  const b = $("explainBtn"); if (b) b.onclick = () => explainCompany(sym);
+}
+
+// Asks Claude for a 3-part plain-English explanation and saves it so it isn't asked again.
+async function explainCompany(sym) {
+  const box = $("explain"); const p = S.profile[sym] || {};
+  box.innerHTML = '<p class="muted">Thinking…</p>';
+  try {
+    const prompt = `You are explaining a stock-market company to a complete beginner in the UK. Company: ${p.name || S.names[sym] || sym} (ticker ${sym}${p.finnhubIndustry ? ", industry " + p.finnhubIndustry : ""}${p.country ? ", based in " + p.country : ""}).
+Return ONLY a JSON object with three string fields:
+"what": one or two short sentences on what the company does, naming products people would recognise.
+"money": one or two short sentences on how it mainly makes money.
+"watch": one short sentence on one thing investors keep an eye on for this company.
+Use everyday words, no jargon, no investment advice, under 90 words in total. If you don't recognise the company, say so plainly in "what" and keep the others general.`;
+    const r = await sample.json(prompt, { modelTier: "quick" });
+    if (!r || !r.what) throw new Error("empty");
+    S.explain[sym] = { what: String(r.what), money: String(r.money || ""), watch: String(r.watch || "") }; store.set("explain", S.explain);
+    if (S.sel === sym) renderExplain();
+  } catch (e) {
+    box.innerHTML = `<p class="muted">${e?.code === "not_granted" ? "Claude explanations are turned off for this app." : "Couldn't get an explanation right now. Try again in a minute."}</p>`;
+  }
+}
+
+// Latest headlines. Only https:// links are allowed, as a safety check.
+function renderNews() {
+  const list = S.news[S.sel]; const ul = $("news");
+  if (S.mode !== "live") { ul.innerHTML = ""; return; }
+  if (!list) { ul.innerHTML = '<li class="muted">Loading news…</li>'; return; }
+  if (!list.length) { ul.innerHTML = '<li class="muted">No news this week.</li>'; return; }
+  ul.innerHTML = list.slice(0, 6).map((n) => {
+    const href = /^https:\/\//.test(n.url) ? n.url : null;
+    return `<li>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(n.headline)}</a>` : esc(n.headline)}<div class="m">${esc(n.source)} · ${new Date(n.datetime * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</div></li>`;
+  }).join("");
+}
+
+/* ---------------- selecting a company ---------------- */
+
+// Runs when you click a company: remembers it, redraws, then loads price, profile, numbers and news in parallel.
+// Promise.allSettled waits for all of them, even if one fails.
+// LESSON: Start independent internet requests together, not one after another. It's much faster.
+async function select(sym) {
+  S.sel = sym; store.set("sel", sym);
+  renderMode();
+  if (S.mode !== "live") return;
+  renderCompany(); renderPrice(); drawChart();
+  pollQuote(sym, false);
+  const tasks = [];
+  if (!S.profile[sym]) tasks.push(api("stock/profile2", { symbol: sym }).then((p) => { if (p && p.name) { S.profile[sym] = p; S.names[sym] = p.name; store.set("names", S.names); renderWatchRow(sym); } }));
+  if (!S.metric[sym]) tasks.push(api("stock/metric", { symbol: sym, metric: "all" }).then((r) => { if (r) S.metric[sym] = r.metric || {}; }));
+  if (!S.news[sym]) tasks.push(api("company-news", { symbol: sym, from: isoDay(-7), to: isoDay(0) }).then((r) => { if (Array.isArray(r)) S.news[sym] = r; }));
+  await Promise.allSettled(tasks);
+  if (S.sel === sym) renderCompany();
+}
+
+/* ---------------- search ---------------- */
+
+// Search waits until you stop typing for 0.35s before asking Finnhub ('debouncing'), so typing 'Apple' is 1 request, not 5.
+// LESSON: Debounce anything triggered by typing. It protects rate limits and feels smoother.
+let searchTimer, searchItems = [], searchIdx = -1;
+$("q").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 350); });
+$("q").addEventListener("keydown", (e) => {
+  const box = $("results"); if (box.hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); searchIdx = Math.max(0, Math.min(searchItems.length - 1, searchIdx + (e.key === "ArrowDown" ? 1 : -1))); box.querySelectorAll("button").forEach((b, i) => b.classList.toggle("active", i === searchIdx)); }
+  if (e.key === "Enter" && searchItems.length) { pick(searchItems[Math.max(0, searchIdx)]); }
+  if (e.key === "Escape") box.hidden = true;
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $("results").hidden = true; });
+
+// Asks Finnhub for matching US companies and lists them under the search box.
+async function doSearch() {
+  const raw = $("q").value.trim(); const box = $("results");
+  if (!raw) { box.hidden = true; return; }
+  const q = raw.replace(/[^A-Za-z0-9 .\-]/g, "").slice(0, 40);
+  let items = [];
+  if (S.mode !== "live") {
+    box.innerHTML = '<div class="hint">Turn on live prices first (Live data setup, top right) to search every US-listed company.</div>';
+  } else {
+    box.innerHTML = '<div class="hint">Searching…</div>'; box.hidden = false;
+    try { const r = await api("search", { q, exchange: "US" }); items = (r?.result || []).filter((x) => /common stock|adr|etp|etf/i.test(x.type || "Common Stock") && !/\./.test(x.symbol)).slice(0, 8); }
+    catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+    box.innerHTML = items.length ? "" : '<div class="hint">No US-listed company found. Try the company name or its ticker (e.g. "Coca-Cola" or "KO").</div>';
+  }
+  searchItems = items; searchIdx = -1;
+  for (const it of items) {
+    const b = document.createElement("button"); b.innerHTML = `<span class="sym">${esc(it.displaySymbol || it.symbol)}</span><span>${esc(it.description)}</span>`;
+    b.onclick = () => pick(it); box.appendChild(b);
+  }
+  box.hidden = false;
+}
+
+// You chose a search result: open that company.
+function pick(it) {
+  $("results").hidden = true; $("q").value = "";
+  if (it.description && !S.names[it.symbol]) S.names[it.symbol] = titleCase(it.description);
+  showView("research"); select(it.symbol);
+}
+const titleCase = (s) => String(s).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+
+
+// Add/remove the current company from your watchlist and save the list.
+$("starBtn").onclick = () => {
+  const sym = S.sel; const i = S.watch.indexOf(sym);
+  if (i >= 0) S.watch.splice(i, 1); else S.watch.unshift(sym);
+  store.set("watch", S.watch); renderWatch(); renderCompany();
+};
+
+/* ---------------- IPOs ---------------- */
+
+// Fetches new listings from 30 days ago to 30 days ahead.
+async function loadIpos() {
+  if (S.mode !== "live") S.ipos = [];
+  else { try { const r = await api("calendar/ipo", { from: isoDay(-30), to: isoDay(30) }); S.ipos = r?.ipoCalendar || []; } catch { S.ipos = []; } }
+  renderIpos();
+}
+
+// Splits IPOs into 'Just listed' and 'Coming soon' and builds a card for each.
+function renderIpos() {
+  const today = isoDay(0); const list = S.ipos || [];
+  const past = list.filter((x) => x.date < today || x.status === "priced").sort((a, b) => b.date.localeCompare(a.date));
+  const fut = list.filter((x) => !past.includes(x)).sort((a, b) => a.date.localeCompare(b.date));
+  $("ipoCount").textContent = list.length;
+  const card = (x) => {
+    const val = x.totalSharesValue ? bigMoney(x.totalSharesValue / 1e6)[0] : "—";
+    const canResearch = x.symbol && x.status === "priced";
+    return `<div class="ipo"><span class="status ${esc(x.status)}">${esc(x.status || "unknown")}</span><div class="nm">${esc(x.name)}</div>
+      <div class="row"><span>Ticker</span><span>${esc(x.symbol || "—")}</span></div>
+      <div class="row"><span>Date</span><span>${esc(new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }))}</span></div>
+      <div class="row"><span>Exchange</span><span>${esc(x.exchange || "—")}</span></div>
+      <div class="row"><span>IPO price</span><span>${x.price ? "$" + esc(x.price) : "—"}</span></div>
+      <div class="row"><span>Money raised</span><span>${esc(val)}</span></div>
+      ${canResearch ? `<button class="btn" data-sym="${esc(x.symbol)}" data-name="${esc(x.name)}">Research ${esc(x.symbol)}</button>` : ""}</div>`;
+  };
+  $("ipoPast").innerHTML = past.length ? past.map(card).join("") : `<div class="empty">${S.mode !== "live" ? "Turn on live prices to see real new listings." : "No new listings in the past 30 days."}</div>`;
+  $("ipoFuture").innerHTML = fut.length ? fut.map(card).join("") : '<div class="empty">Nothing scheduled in the next 30 days yet. Companies usually announce a few weeks ahead.</div>';
+  document.querySelectorAll("#view-ipos button[data-sym]").forEach((b) => b.onclick = () => {
+    S.names[b.dataset.sym] = b.dataset.name; showView("research"); select(b.dataset.sym);
+  });
+}
+
+/* ---------------- Trading 212 portfolio (read-only) ---------------- */
+
+// T = Trading 212 state: your key (in memory only), holdings, account summary, refresh timing.
+const T = { key: "", secret: "", env: "live", live: false, pos: null, sum: null, at: 0, busy: false, posPath: "equity/positions", sumPath: "equity/account/summary", brief: null };
+
+// A pattern that guesses whether a holding is a fund (ETF, index, Vanguard...). Funds are already diversified, so the checks treat them differently.
+const FUNDY = /\b(etf|index|vanguard|ishares|s&p|ftse|msci|fund|tracker|spdr|invesco|ucits|all[- ]world)\b/i;
+const CUR = { GBP: "£", USD: "$", EUR: "€" };
+const cmoney = (v, cur) => v == null || isNaN(v) ? "—" : (v < 0 ? "-" : "") + (CUR[cur] || "") + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (CUR[cur] || !cur ? "" : " " + cur);
+
+// Trading 212 wants 'Basic ' + base64(key:secret). btoa() does the base64 encoding.
+function t212Auth() { return T.secret ? "Basic " + btoa(T.key + ":" + T.secret) : T.key; }
+
+// The ONE door to Trading 212 (same idea as api() for Finnhub). Desktop uses curl, phone uses fetch.
+// Returns the status code too, so we can say exactly what went wrong (401 = wrong key, 403 = missing permission).
+async function t212Get(path) {
+  const url = `https://${T.env === "demo" ? "demo" : "live"}.trading212.com/api/v0/${path}`; const auth = t212Auth();
+  if (desktop?.childProcess) {
+    if (!/^https:\/\/(live|demo)\.trading212\.com\/api\/v0\/[a-z/]+$/.test(url) || !/^(Basic [A-Za-z0-9+/=]+|[A-Za-z0-9_.\-]+)$/.test(auth)) throw new Error("Those details contain characters a key can't have.");
+    const r = await desktop.childProcess.exec(`curl -s -m 10 -w "\nHTTPSTATUS:%{http_code}" -H "Authorization: ${auth}" "${url}"`, { timeout: 15000 });
+    const out = r.stdout || ""; const i = out.lastIndexOf("HTTPSTATUS:");
+    if (i < 0) throw new Error("Couldn't reach Trading 212. Check your internet connection.");
+    const status = +out.slice(i + 11).trim(); const body = out.slice(0, i).trim();
+    let data = null; try { data = body ? JSON.parse(body) : null; } catch {}
+    return { status, data };
+  }
+  const r = await fetch(url, { headers: { Authorization: auth } });
+  let data = null; try { data = await r.json(); } catch {}
+  return { status: r.status, data };
+}
+
+// Turns HTTP error codes into sentences a human understands.
+// LESSON: Error messages should say what went wrong AND what to do about it.
+function t212Err(status, what) {
+  if (status === 401) return "Trading 212 didn't accept the key and secret. Copy both again (the secret is the one shown only once).";
+  if (status === 403) return `The key is missing the "${what}" permission. Make a new key with "Account data" and "Portfolio" ticked.`;
+  if (status === 429) return null;
+  return `Trading 212 replied with an error (${status}). Try again in a minute.`;
+}
+
+// Loads your holdings. Tries the newer address first, falls back to the older one if Trading 212 says 404.
+// The .map() reshapes either reply format into one simple shape the rest of the app uses.
+// LESSON: Convert outside data into YOUR own shape as soon as it arrives. The rest of the app stays simple.
+async function t212Positions() {
+  let r = await t212Get(T.posPath);
+  if (r.status === 404 && T.posPath === "equity/positions") { T.posPath = "equity/portfolio"; r = await t212Get(T.posPath); }
+  if (r.status !== 200) { const m = t212Err(r.status, "Portfolio"); if (m) throw new Error(m); return; }
+  T.pos = (Array.isArray(r.data) ? r.data : []).map((x) => {
+    const ins = x.instrument || {}; const w = x.walletImpact || {}; const tk = ins.ticker || x.ticker || "";
+    const qty = +x.quantity || 0, cur = +x.currentPrice || 0, avg = +(x.averagePricePaid ?? x.averagePrice) || 0;
+    return { ticker: tk, name: ins.name || T.names?.[tk] || tk.replace(/_.*$/, ""), icur: ins.currency || "", qty, avg, cur,
+      value: w.currentValue ?? qty * cur, cost: w.totalCost ?? qty * avg, pnl: w.unrealizedProfitLoss ?? x.ppl ?? (qty * (cur - avg)) };
+  });
+}
+
+// Loads cash, total value and profit/loss for your account.
+async function t212Summary() {
+  let r = await t212Get(T.sumPath);
+  if (r.status === 404 && T.sumPath === "equity/account/summary") { T.sumPath = "equity/account/cash"; r = await t212Get(T.sumPath); }
+  if (r.status !== 200) { const m = t212Err(r.status, "Account data"); if (m) throw new Error(m); return; }
+  const d = r.data || {};
+  if (d.cash && typeof d.cash === "object") T.sum = { cur: d.currency, cash: d.cash.availableToTrade, invested: d.investments?.currentValue, cost: d.investments?.totalCost, pnl: d.investments?.unrealizedProfitLoss, total: d.totalValue };
+  else T.sum = { cur: T.sum?.cur, cash: d.free, invested: d.invested != null && d.ppl != null ? d.invested + d.ppl : null, cost: d.invested, pnl: d.ppl, total: d.total };
+  if (!T.sum.cur) { const i = await t212Get("equity/account/info"); if (i.status === 200) T.sum.cur = i.data?.currencyCode; }
+}
+
+// Called by the main loop every few seconds while connected. 'busy' stops overlapping refreshes.
+async function t212Refresh(kind = "both") {
+  if (!T.live || T.busy) return; T.busy = true;
+  try { if (kind !== "sum") await t212Positions(); if (kind !== "pos") await t212Summary(); T.at = Date.now(); renderPortfolio(); }
+  catch (e) { pfBanner("err", e.message); }
+  finally { T.busy = false; }
+}
+function pfBanner(kind, text) { const b = $("pfBanner"); if (!text) { b.hidden = true; return; } b.hidden = false; b.innerHTML = `<p>${kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>`; }
+function t212Msg(kind, text) { const m = $("t212Msg"); if (!text) { m.hidden = true; return; } m.hidden = false; m.className = "msg " + kind; m.textContent = text; }
+
+// Returns your real holdings, or null if Trading 212 isn't connected (then the screen shows the connect card only).
+function portfolioData() { return T.live && T.pos ? { pos: T.pos, sum: T.sum || {} } : null; }
+
+// Draws the portfolio tab: the four summary tiles, the holdings table with % bars, and the pro checks.
+function renderPortfolio() {
+  if ($("view-portfolio").hidden) return;
+  const pd = portfolioData();
+  for (const id of ["pfTiles", "pfCheckCard", "pfHoldCard"]) $(id).hidden = !pd;
+  $("pfSetupTitle").textContent = T.live ? "Trading 212 connected (read-only)" : "Connect your Trading 212 account (read-only)";
+  $("t212Forget").hidden = !T.key;
+  if (!pd) { pfBanner("info", "Link your Trading 212 account below to see your own investments here. Nothing is shown until you do."); return; }
+  const { pos, sum } = pd; const cur = sum.cur || "GBP";
+  const invested = sum.invested ?? pos.reduce((a, p) => a + (p.value || 0), 0); const cost = sum.cost ?? pos.reduce((a, p) => a + (p.cost || 0), 0);
+  const pnl = sum.pnl ?? invested - cost; const pnlPct = cost ? pnl / cost * 100 : 0; const cash = sum.cash; const total = sum.total ?? invested + (cash || 0);
+  pfBanner();
+  $("pfTiles").innerHTML = [
+    ["Your investments are worth", cmoney(invested, cur), `Across ${pos.length} holding${pos.length === 1 ? "" : "s"}.`],
+    ["You paid", cmoney(cost, cur), "The total cost of the shares you still own."],
+    ["Profit / loss on paper", cmoney(pnl, cur), `${pct(pnlPct)} compared with what you paid. Only real once you sell.`, dir(pnl)],
+    ["Cash ready to invest", cmoney(cash, cur), total ? `${((cash || 0) / total * 100).toFixed(0)}% of your account is uninvested cash.` : ""],
+  ].map(([l, v, sx, d]) => `<div class="metric card"><span class="lbl">${esc(l)}</span><div class="v ${d || ""}">${esc(v)}</div><div class="s">${esc(sx)}</div></div>`).join("");
+  const tot = pos.reduce((a, p) => a + Math.max(0, p.value || 0), 0) || 1;
+  const sorted = [...pos].sort((a, b) => (b.value || 0) - (a.value || 0));
+  $("pfRows").innerHTML = sorted.length ? sorted.map((p) => {
+    const w = (p.value || 0) / tot * 100; const us = /^([A-Z.]+)_US_EQ$/.exec(p.ticker); const pp = p.cost ? p.pnl / p.cost * 100 : 0;
+    return `<tr><td><div class="nm">${esc(p.name)}</div><div class="tk">${esc(p.ticker.replace(/_US_EQ$|_EQ$/, ""))}${FUNDY.test(p.name) ? " · fund" : ""}</div></td><td class="r">${esc(+p.qty.toFixed(4))}</td><td class="r">${esc(cmoney(p.value, cur))}</td><td class="r ${dir(p.pnl)}">${esc(cmoney(p.pnl, cur))}<div class="small">${esc(pct(pp))}</div></td><td><div class="wbar"><div class="track"><div class="fill ${w > 10 && !FUNDY.test(p.name) ? "warn" : ""}" style="width:${Math.min(100, w)}%"></div></div><span>${w.toFixed(1)}%</span></div></td><td>${us ? `<button class="btn" data-research="${esc(us[1])}" data-name="${esc(p.name)}">Research</button>` : ""}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="muted">No open positions yet.</td></tr>';
+  document.querySelectorAll("#pfRows button[data-research]").forEach((b) => b.onclick = () => {
+    const sym = b.dataset.research;
+    if (S.mode !== "live") { showView("research"); openSetup(); return; }
+    S.names[sym] = S.names[sym] || b.dataset.name; showView("research"); select(sym);
+  });
+  $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds";
+  renderPfChecks(sorted, tot, cur, cash, total);
+  $("pfSetupTitle").textContent = T.live ? "Trading 212 connected (read-only)" : "Connect your Trading 212 account (read-only)";
+  $("t212Forget").hidden = !T.key;
+}
+
+// Diversification rules of thumb: biggest single company <= 10%, enough holdings, top 3 <= 50%, industry spread, currency, cash.
+function renderPfChecks(sorted, tot, cur, cash, total) {
+  if (!sorted.length) { $("pfChecks").innerHTML = ""; $("pfVerdict").innerHTML = '<p>Once you own something, this checks how spread out your money is.</p>'; return; }
+  const W = (p) => (p.value || 0) / tot * 100; const funds = sorted.filter((p) => FUNDY.test(p.name)); const fundPct = funds.reduce((a, p) => a + W(p), 0);
+  const singles = sorted.filter((p) => !FUNDY.test(p.name)); const big = singles[0]; const bigW = big ? W(big) : 0;
+  const top3 = singles.slice(0, 3).reduce((a, p) => a + W(p), 0);
+  const usd = sorted.filter((p) => p.icur === "USD").reduce((a, p) => a + W(p), 0);
+  const cashPct = total ? (cash || 0) / total * 100 : 0;
+  const checks = [];
+  checks.push([big ? bigW <= 10 : true, "Biggest single company", big ? `${big.name} is ${bigW.toFixed(0)}% of your investments. ${bigW <= 10 ? "Under the 10% many pros use as a limit." : "Above the 5 to 10% many pros allow for one company. A bad year for it would hit you hard."}` : "All your money is in funds, which already spread it across many companies."]);
+  checks.push([sorted.length >= 10 || fundPct >= 40, "Number of holdings", `You own ${sorted.length} holding${sorted.length === 1 ? "" : "s"}${funds.length ? `, including ${funds.length} fund${funds.length > 1 ? "s" : ""} (${fundPct.toFixed(0)}% of your money) that each hold many companies` : ""}. ${sorted.length >= 10 || fundPct >= 40 ? "That's a reasonable spread." : "Pros usually want 15+ companies, or a big chunk in index funds, to be well spread."}`]);
+  checks.push([top3 <= 50 || fundPct >= 50, "Top 3 companies", `Your 3 biggest single companies make up ${top3.toFixed(0)}% of your investments. ${top3 <= 50 ? "Nicely balanced." : "That's concentrated: those three largely decide how you do."}`]);
+  const sec = sectorMix(singles, W);
+  checks.push([sec ? sec.top[1] <= 40 : null, "Industry spread", sec ? `${sec.top[0]} is ${sec.top[1].toFixed(0)}% of your money${sec.unknown ? " (of the companies we could look up)" : ""}. ${sec.top[1] <= 40 ? "Spread across industries." : "One industry dominates: if it has a bad patch, most of your portfolio does too."}` : S.mode === "live" ? "Checking industries…" : "Turn on live market data to check which industries you're in."]);
+  checks.push([null, "Currency", `${usd.toFixed(0)}% of your investments are priced in US dollars. If the pound gets stronger, those are worth fewer pounds even if the shares don't move (and the other way round).`]);
+  checks.push([null, "Cash", `${cashPct.toFixed(0)}% of your account is cash. Pros often keep a little cash ready, but lots of idle cash doesn't grow.`]);
+  const ic = (v) => v === true ? '<span class="ic pass" style="font-weight:700;color:var(--up)">✓</span>' : v === false ? '<span class="ic fail" style="font-weight:700;color:var(--down)">✗</span>' : '<span style="font-weight:700;color:var(--muted)">i</span>';
+  $("pfChecks").innerHTML = checks.map(([ok, h, t]) => `<div class="pf-check">${ic(ok)}<div><b>${esc(h)}</b><span class="t">${esc(t)}</span></div></div>`).join("");
+  const fails = checks.filter((c) => c[0] === false).map((c) => c[1].toLowerCase());
+  $("pfVerdict").innerHTML = `<p><b>Summary:</b> ${fails.length ? `your portfolio looks concentrated (${esc(fails.join(", "))}). Many professionals would want it more spread out, often by adding a low-cost index fund.` : "your money is reasonably spread out by these rules of thumb."}</p><p class="small muted">These are common rules of thumb, not personal advice. Your own goals and how much risk you can stomach matter more.</p>`;
+  renderPfAsk(sorted, W);
+}
+
+// Works out what % of your money is in each industry (uses Finnhub company profiles).
+function sectorMix(singles, W) {
+  if (S.mode !== "live" || !singles.length) return null;
+  const m = {}; let known = 0, unknown = 0;
+  for (const p of singles) {
+    const us = /^([A-Z.]+)_US_EQ$/.exec(p.ticker); const ind = us && S.profile[us[1]]?.finnhubIndustry;
+    if (ind) { m[ind] = (m[ind] || 0) + W(p); known += W(p); } else { unknown++; if (us && !S.profile[us[1]] && !T.secLoading?.has(us[1])) loadProfile(us[1]); }
+  }
+  if (!known) return null;
+  const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
+  return { top: [top[0], top[1] / known * 100], unknown };
+}
+async function loadProfile(sym) {
+  T.secLoading = T.secLoading || new Set(); if (T.secLoading.size > 20) return; T.secLoading.add(sym);
+  try { const p = await api("stock/profile2", { symbol: sym }, true); if (p && p.name) { S.profile[sym] = p; renderPortfolio(); } else T.secLoading.delete(sym); } catch {}
+}
+
+// Button for Claude's portfolio review. Only names and percentages are sent, never your amounts.
+// LESSON: Share the minimum data needed. Privacy by design.
+function renderPfAsk(sorted, W) {
+  const box = $("pfAsk");
+  if (T.brief) {
+    const li = (a) => (Array.isArray(a) ? a : [a]).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("");
+    box.innerHTML = `<div class="brief"><div><h4>What's working</h4><ul>${li(T.brief.strengths)}</ul></div><div><h4>Risks a pro would flag</h4><ul>${li(T.brief.risks)}</ul></div><div><h4>Things to learn about next</h4><ul>${li(T.brief.learn)}</ul></div></div><p class="source">Written by Claude from your holdings' names and percentages only. Educational, not advice.</p>`; return;
+  }
+  if (!sample) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="row-btns"><button class="btn primary" id="pfBtn">Get a pro-style portfolio review</button></div><p class="source">Claude sees only the names and percentages, not your amounts.</p>`;
+  $("pfBtn").onclick = async () => {
+    box.innerHTML = '<p class="muted" style="margin-top:12px">Reviewing your portfolio like an analyst team… this can take up to half a minute.</p>';
+    const lines = sorted.map((p) => `${p.name}: ${W(p).toFixed(1)}% of portfolio, ${p.cost ? pct(p.pnl / p.cost * 100) : "n/a"} since bought${FUNDY.test(p.name) ? " (fund)" : ""}`).join("\n");
+    try {
+      const r = await sample.json(`A complete beginner in the UK wants to understand their share portfolio the way professional investors would look at it. Holdings:\n${lines}\nReturn ONLY a JSON object with "strengths" (array of 2-3 short sentences), "risks" (array of 3 short sentences about concentration, diversification, sector or currency risk), and "learn" (array of 3 short suggestions of concepts to learn about next). Plain everyday English. Do NOT tell them to buy or sell anything specific, no price targets, no personal financial advice.`);
+      if (!r || !r.risks) throw new Error("empty");
+      T.brief = r; renderPortfolio();
+    } catch (e) { box.innerHTML = `<p class="muted" style="margin-top:12px">${e?.code === "not_granted" ? "Claude reviews are turned off for this app." : "Couldn't get a review right now. Try again in a minute."}</p>`; }
+  };
+}
+$("t212Env").value = T.env;
+
+// Runs when you press 'Connect Trading 212': checks the key looks right, asks permission on desktop, tests the connection, then saves the key (encrypted).
+$("t212Connect").onclick = async () => {
+  const key = $("t212Key").value.trim() || T.key, secret = $("t212Secret").value.trim() || T.secret, env = $("t212Env").value;
+  if (!/^[A-Za-z0-9_.\-]{8,200}$/.test(key) || (secret && !/^[A-Za-z0-9_.\-]{8,200}$/.test(secret))) { t212Msg("err", "That doesn't look like a Trading 212 key and secret. Copy them again with no spaces."); return; }
+  if (WEB) { T.key = key; T.secret = secret; T.env = env; return t212Web(); }
+  if (!desktop?.childProcess) {
+    const inst = (await desktop?.install?.state?.()) === "available";
+    t212Msg("err", inst ? "Linking Trading 212 only works in the Market Scout desktop app. Use \"Install as desktop app\" in Live data setup, open the app, then connect there." : "Linking Trading 212 only works in the Market Scout desktop app. Open this in the Claude desktop app, choose \"Install as app\", then connect there.");
+    return;
+  }
+  try {
+    let st = await desktop.permissions.state("full-access");
+    if (st === "prompt") st = (await desktop.permissions.request(["full-access"]))["full-access"];
+    if (st !== "granted") { t212Msg("err", "Market Scout needs your permission to download data. Allow it in the app's Permissions and try again."); return; }
+  } catch (e) { t212Msg("err", "Couldn't get permission: " + e.message); return; }
+  T.key = key; T.secret = secret; T.env = env; t212Msg("info", "Connecting to Trading 212…");
+  try {
+    T.posPath = "equity/positions"; T.sumPath = "equity/account/summary";
+    await t212Positions(); if (!T.pos) throw new Error("Trading 212 is busy. Try again in a few seconds.");
+    await t212Summary().catch(() => {});
+    T.live = true; T.at = Date.now(); saveSecrets().catch(() => {});
+    $("t212Key").value = ""; $("t212Secret").value = "";
+    t212Msg("ok", `Connected. Showing ${T.pos.length} holding${T.pos.length === 1 ? "" : "s"}.`); renderPortfolio();
+  } catch (e) { T.live = false; t212Msg("err", e.message); }
+};
+$("t212Forget").onclick = () => { T.key = T.secret = ""; saveSecrets().catch(() => {}); T.live = false; T.pos = T.sum = null; T.brief = null; t212Msg("info", "Disconnected. You can also delete the key in Trading 212 under Settings → API."); renderPortfolio(); };
+
+// Phone version of connecting. If Trading 212 blocks web pages, the browser throws a TypeError and we explain that clearly.
+async function t212Web() {
+  t212Msg("info", "Connecting to Trading 212…");
+  try {
+    T.posPath = "equity/positions"; T.sumPath = "equity/account/summary";
+    await t212Positions(); if (!T.pos) throw new Error("Trading 212 is busy. Try again in a few seconds.");
+    await t212Summary().catch(() => {});
+    T.live = true; T.at = Date.now(); saveSecrets().catch(() => {});
+    $("t212Key").value = ""; $("t212Secret").value = "";
+    t212Msg("ok", `Connected. Showing ${T.pos.length} holding${T.pos.length === 1 ? "" : "s"}.`); renderPortfolio();
+  } catch (e) {
+    T.live = false;
+    t212Msg("err", e instanceof TypeError ? "Trading 212 doesn't let web pages connect to it, so your portfolio can only be shown in the Market Scout desktop app on your computer. Everything else on the phone works." : e.message);
+  }
+}
+
+// After unlocking, quietly reconnect to Trading 212 with your saved key.
+async function t212Resume() {
+  if (WEB && T.key) { try { await t212Positions(); if (T.pos) { T.live = true; T.at = Date.now(); t212Summary().then(renderPortfolio).catch(() => {}); renderPortfolio(); } } catch {} return; }
+  if (!T.key || !desktop?.childProcess) return;
+  try { if ((await desktop.permissions.state("full-access")) !== "granted") return; await t212Positions(); if (T.pos) { T.live = true; T.at = Date.now(); t212Summary().then(renderPortfolio).catch(() => {}); renderPortfolio(); } } catch {}
+}
+
+/* ---------------- tabs, tooltips, glossary ---------------- */
+
+// Switches tabs: shows one section and hides the others.
+function showView(v) {
+  for (const t of ["research", "portfolio", "ipos", "learn"]) { $("view-" + t).hidden = t !== v; $("tab-" + t).setAttribute("aria-selected", t === v); }
+  if (v === "ipos" && !S.ipos) loadIpos();
+  if (v === "portfolio") renderPortfolio();
+  if (v === "research") requestAnimationFrame(drawChart);
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showView(b.dataset.view));
+
+// The tooltip system: one floating box, reused for every '?' button. It positions itself so it never goes off-screen.
+const tip = $("tip"); let tipFor = null;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".q[data-tip]");
+  if (!b) { if (!e.target.closest("#tip")) hideTip(); return; }
+  if (tipFor === b) { hideTip(); return; }
+  const [t, d] = TIPS[b.dataset.tip] || ["", ""]; tip.innerHTML = `<b>${esc(t)}</b>${esc(d)}`; tip.hidden = false;
+  const r = b.getBoundingClientRect(); const w = Math.min(300, window.innerWidth - 24);
+  tip.style.maxWidth = w + "px"; const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left + r.width / 2 - tw / 2));
+  let top = r.bottom + 8; if (top + th > window.innerHeight - 12) top = r.top - th - 8;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+  if (tipFor) tipFor.setAttribute("aria-expanded", "false"); tipFor = b; b.setAttribute("aria-expanded", "true");
+});
+function hideTip() { tip.hidden = true; if (tipFor) tipFor.setAttribute("aria-expanded", "false"); tipFor = null; }
+window.addEventListener("scroll", hideTip, { passive: true });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { hideTip(); closeSetup(); } if (e.key === "/" && document.activeElement?.tagName !== "INPUT") { e.preventDefault(); $("q").focus(); } });
+$("gloss").innerHTML = ["price", "marketCap", "pe", "eps", "dividend", "range52", "beta", "revGrowth", "margin", "ipo", "ipoPrice", "ticker", "exchange", "prevClose", "trend", "watchlist", "diversify", "weight", "pl", "value", "growth", "quality", "momentum", "safety", "roe", "debt"].map((k) => `<div class="card"><h3>${esc(TIPS[k][0])}</h3><p>${esc(TIPS[k][1])}</p></div>`).join("");
+
+/* ---------------- banner + status ---------------- */
+
+// The strip under the top bar for problems or reminders.
+function showBanner(kind, text, action) {
+  const b = $("banner"); b.hidden = false;
+  b.innerHTML = `<p>${kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>${action ? `<button class="btn primary" id="bannerBtn">${esc(action)}</button>` : ""}`;
+  const bb = $("bannerBtn"); if (bb) bb.onclick = openSetup;
+}
+
+// The pill in the top bar: Not connected / Live / US market closed.
+function setStatus() {
+  const pill = $("statusPill"), t = $("statusText");
+  if (S.mode !== "live") { pill.className = "pill off"; t.textContent = "Not connected"; return; }
+  if (S.marketOpen === false) { pill.className = "pill closed"; t.textContent = "US market closed"; }
+  else { pill.className = "pill live"; t.textContent = "Live"; }
+}
+
+// Asks whether the US market is open, so we can slow down refreshes when prices aren't moving.
+async function checkMarket() {
+  try { const r = await api("stock/market-status", { exchange: "US" }); if (r) { S.marketOpen = !!r.isOpen; setStatus(); chartNote(); } } catch {}
+}
+
+/* ---------------- setup flow ---------------- */
+
+// The 'Live data setup' pop-up (Finnhub key).
+function openSetup() { $("setup").hidden = false; $("keyInput").value = S.key || ""; $("forgetBtn").hidden = !S.key; setupMsg(); $("keyInput").focus(); }
+function closeSetup() { $("setup").hidden = true; }
+function setupMsg(kind, text) { const m = $("setupMsg"); if (!text) { m.hidden = true; return; } m.hidden = false; m.className = "msg " + kind; m.textContent = text; }
+$("setupBtn").onclick = openSetup;
+$("demoBtn").onclick = closeSetup;
+$("setup").addEventListener("click", (e) => { if (e.target.id === "setup") closeSetup(); });
+$("forgetBtn").onclick = () => { S.key = ""; saveSecrets().catch(() => {}); goOff(); setupMsg("info", "Key removed. Live prices are off."); $("forgetBtn").hidden = true; };
+$("installBtn").onclick = async () => { try { const r = await desktop.install.request(); if (r === "installed") setupMsg("ok", "Installing… Open Market Scout from your Applications (Mac) or Start menu (Windows), then press Live data setup there."); } catch (e) { setupMsg("err", "Couldn't start the install: " + e.message); } };
+
+$("connectBtn").onclick = async () => {
+  const key = $("keyInput").value.trim();
+  if (!/^[A-Za-z0-9]{10,64}$/.test(key)) { setupMsg("err", "That doesn't look like a Finnhub key. It should be one long run of letters and numbers with no spaces. Copy it again from your Finnhub dashboard."); return; }
+  setupMsg("info", "Checking your key…");
+  const ok = await connect(key, true);
+  if (ok === true) { setupMsg("ok", "Connected! Live prices are on."); setTimeout(closeSetup, 900); }
+  else setupMsg("err", ok);
+};
+
+
+// Tries every way to reach Finnhub, in order: 1) plain web request, 2) curl in the desktop app, 3) explain how to install.
+// Returns true on success or a sentence explaining the problem.
+async function connect(key, interactive) {
+  // 1. plain web request (works if this window allows it)
+  const r = await tryFetch(key);
+  if (r) { if (r.error) return "Finnhub says: " + r.error + ". Double-check you copied the whole key."; S.transport = "fetch"; return goLive(key); }
+  // 2. desktop app: use the computer's built-in curl
+  if (desktop?.childProcess) {
+    try {
+      let st = await desktop.permissions.state("full-access");
+      if (st === "prompt" && interactive) st = (await desktop.permissions.request(["full-access"]))["full-access"];
+      if (st !== "granted") return interactive ? (st === "denied" ? "Market Scout wasn't allowed to download prices. Open the app's Permissions (in its menu) and allow it, then press Connect again." : "Your computer didn't allow downloads for this app. Try pressing Connect again.") : false;
+      S.transport = "curl";
+      const test = await curlGet(BASE + "quote?symbol=AAPL&token=" + key);
+      const j = JSON.parse(test);
+      if (j.error) return "Finnhub says: " + j.error + ". Double-check you copied the whole key.";
+      return goLive(key);
+    } catch (e) { return "Couldn't reach Finnhub: " + (e.message || e) + ". Check your internet connection and try again."; }
+  }
+  if (WEB) return "Couldn't reach Finnhub. Check your internet connection and that you copied the whole key.";
+  // 3. not in the desktop app yet
+  if ((await desktop?.install?.state?.()) === "available") { $("installBtn").hidden = false; return "Live prices need the desktop version of Market Scout. Press \"Install as desktop app\", open it, then paste your key there."; }
+  return "Live prices only work in the Market Scout desktop app. Open this page in the Claude desktop app, choose \"Install as app\" from the artifact's menu, then paste your key there.";
+}
+
+// Switch the whole app into live mode: clear old data, redraw, start loading.
+function goLive(key) {
+  S.key = key; S.mode = "live"; saveSecrets().catch(() => {});
+  S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.news = {}; S.ipos = null; S.calls = [];
+  $("banner").hidden = true; setStatus(); renderWatch(); renderMode(); select(S.watch.includes(S.sel) || S.sel ? S.sel : S.watch[0] || "AAPL");
+  checkMarket(); if (!$("view-ipos").hidden) loadIpos(); else loadIpos();
+  return true;
+}
+
+// Welcome screen when not connected, company screen when live.
+function renderMode() { $("welcome").hidden = S.mode === "live"; $("detail").hidden = S.mode !== "live"; $("watchCard").hidden = S.mode !== "live"; $("view-research").classList.toggle("solo", S.mode !== "live"); }
+
+// Back to 'not connected': wipe all data from memory.
+function goOff() {
+  S.mode = "off"; S.transport = null; S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.ipos = null; S.lastQuoteAt = 0;
+  setStatus(); renderWatch(); renderMode(); $("banner").hidden = true; $("updated").textContent = "";
+}
+
+/* ---------------- encrypted key vault (AES-256-GCM, key from passcode via PBKDF2) ---------------- */
+
+// THE VAULT: how your keys are protected.
+//   - Your passcode is stretched into a 256-bit key with PBKDF2 (310,000 rounds, so guessing passcodes is very slow).
+//   - Your keys are encrypted with AES-256-GCM (same family of encryption banks use) before being saved.
+//   - Only the scrambled version is stored. The passcode itself is NEVER saved anywhere.
+// LESSON: Never write your own encryption maths. Use the browser's built-in crypto.subtle, which is tested by experts.
+const V = { key: null, salt: null };
+const b64 = (u8) => btoa(String.fromCharCode(...u8)); const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+// Passcode + random 'salt' -> encryption key. The salt means two people with the same passcode still get different keys.
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+// Shows the 'Create a passcode' pop-up and waits (a Promise) until you've typed a valid one twice.
+function askNewPasscode() {
+  return new Promise((resolve) => {
+    $("newpass").hidden = false; $("np1").value = $("np2").value = ""; $("npMsg").hidden = true; setTimeout(() => $("np1").focus(), 50);
+    $("npSave").onclick = () => {
+      const a = $("np1").value, b = $("np2").value; const m = $("npMsg");
+      if (a.length < 6) { m.hidden = false; m.textContent = "Use at least 6 digits or characters."; return; }
+      if (a !== b) { m.hidden = false; m.textContent = "Those don't match. Type the same passcode twice."; return; }
+      $("newpass").hidden = true; resolve(a);
+    };
+  });
+}
+
+// Encrypts all your keys together and saves them. Also deletes any old unencrypted copies.
+// A fresh random 'iv' is used every save (required for AES-GCM to stay secure).
+async function saveSecrets() {
+  const data = { fk: S.key || "", tk: T.key || "", ts: T.secret || "", te: T.env || "live" };
+  for (const k of ["key", "t212key", "t212secret", "t212env"]) store.del(k); // never keep keys in plain text
+  if (!data.fk && !data.tk) { store.del("vault"); V.key = null; $("lockBtn").hidden = true; return; }
+  if (!V.key) { V.salt = crypto.getRandomValues(new Uint8Array(16)); V.key = await deriveKey(await askNewPasscode(), V.salt); }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, V.key, new TextEncoder().encode(JSON.stringify(data))));
+  store.set("vault", { v: 1, salt: b64(V.salt), iv: b64(iv), ct: b64(ct) }); $("lockBtn").hidden = false;
+}
+
+// Decrypts with the passcode you typed. A wrong passcode makes decrypt() throw an error, which is how we know it's wrong.
+async function openVault(pass) {
+  const v = store.get("vault"); const salt = unb64(v.salt); const key = await deriveKey(pass, salt);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, key, unb64(v.ct)); // throws on wrong passcode
+  V.key = key; V.salt = salt; return JSON.parse(new TextDecoder().decode(pt));
+}
+function applySecrets(d) { S.key = d.fk || ""; T.key = d.tk || ""; T.secret = d.ts || ""; T.env = d.te || "live"; $("t212Env").value = T.env; }
+
+// The lock screen. 'Forgot passcode' needs two taps, because it erases your saved keys.
+function showLock() {
+  return new Promise((resolve) => {
+    $("lock").hidden = false; $("lockMsg").hidden = true; $("lockPass").value = ""; setTimeout(() => $("lockPass").focus(), 50);
+    let resetArmed = false;
+    const tryUnlock = async () => {
+      $("unlockBtn").disabled = true;
+      try { const d = await openVault($("lockPass").value); $("lock").hidden = true; resolve(d); }
+      catch { const m = $("lockMsg"); m.hidden = false; m.textContent = "That passcode isn't right. Try again."; $("lockPass").value = ""; }
+      finally { $("unlockBtn").disabled = false; }
+    };
+    $("unlockBtn").onclick = tryUnlock;
+    $("lockPass").onkeydown = (e) => { if (e.key === "Enter") tryUnlock(); };
+    $("resetBtn").onclick = () => {
+      if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase saved keys"; return; }
+      store.del("vault"); V.key = null; $("lock").hidden = true; resolve(null);
+    };
+  });
+}
+$("lockBtn").onclick = () => { try { location.reload(); } catch {} };
+
+// Auto-lock: if the app was in the background for more than 5 minutes, reload into the lock screen.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && store.get("vault")) location.reload(); // auto-lock after 5 min away
+});
+$("welcomeLive").onclick = openSetup;
+$("welcomeT212").onclick = () => showView("portfolio");
+
+/* ---------------- main loop ---------------- */
+
+// THE HEARTBEAT: runs once every second for as long as the app is open.
+//   - updates 'Updated Xs ago'  - refreshes Trading 212  - refreshes the selected price every 2s
+//   - refreshes one watchlist company every 4s, in turn  - checks if the market is open every 5 min
+// It pauses while the app is in the background (document.hidden) to save battery and requests.
+// LESSON: S.tick % 2 === 0 means 'every 2nd tick'. The % (remainder) trick schedules many jobs from one timer.
+setInterval(() => {
+  S.tick++;
+  if (S.lastQuoteAt) $("updated").textContent = "Updated " + ago(S.lastQuoteAt);
+  if (document.hidden) return;
+  if (T.live) { const pfOn = !$("view-portfolio").hidden; if (S.tick % (pfOn ? 5 : 30) === 0) t212Refresh(S.tick % (pfOn ? 10 : 60) === 0 ? "both" : "pos"); else if (pfOn && S.tick % 5 === 2) $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds"; }
+  if (S.mode !== "live") return;
+  const fast = S.marketOpen !== false;
+  if (S.tick % (fast ? 2 : 15) === 0) pollQuote(S.sel);
+  if (S.tick % (fast ? 4 : 30) === 1 && S.watch.length) { const others = S.watch.filter((s) => s !== S.sel); if (others.length) pollQuote(others[S.wIdx++ % others.length]); }
+  if (S.tick % 300 === 0) checkMarket();
+  if (S.tick % 10 === 0) chartNote();
+}, 1000);
+let rz; window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawChart(); }); });
+window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { drawChart(); renderWatch(); });
+
+/* ---------------- app icon ---------------- */
+
+// Draws the app icon in code (dark tile, silver rising line, magnifying glass). Used for the dock / home screen icon.
+function drawIcon(size) {
+  const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); const s = size / 256;
+  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, "#2b2b2f"); g.addColorStop(1, "#0a0a0b");
+  x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, size, size, 56 * s); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 3 * s; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(36 * s, (60 + i * 40) * s); x.lineTo(220 * s, (60 + i * 40) * s); x.stroke(); }
+  const sv = x.createLinearGradient(0, 40 * s, 0, 190 * s); sv.addColorStop(0, "#ffffff"); sv.addColorStop(.55, "#9da1a8"); sv.addColorStop(1, "#e6e8ec"); x.strokeStyle = sv; x.lineWidth = 16 * s; x.lineJoin = x.lineCap = "round";
+  x.beginPath(); [[40, 178], [82, 140], [112, 158], [150, 98], [178, 118], [214, 64]].forEach(([a, b], i) => i ? x.lineTo(a * s, b * s) : x.moveTo(a * s, b * s)); x.stroke();
+  x.fillStyle = "#f4f5f7"; x.beginPath(); x.arc(214 * s, 64 * s, 15 * s, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#c9ccd2"; x.lineWidth = 14 * s; x.beginPath(); x.arc(96 * s, 196 * s, 26 * s, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.moveTo(115 * s, 215 * s); x.lineTo(140 * s, 238 * s); x.stroke();
+  return c;
+}
+$("brandIcon").getContext("2d").drawImage(drawIcon(60), 0, 0);
+
+/* ---------------- start ---------------- */
+goOff();
+(async () => {
+  const cl = window.claude;
+  if (cl?.use) {
+    [desktop, sample] = await Promise.all([cl.use("desktop").catch(() => null), cl.use("sample").catch(() => null)]);
+    renderExplain(); renderProAsk();
+  }
+  if (desktop?.window) {
+    desktop.app?.dock?.setIcon(drawIcon(256).toDataURL("image/png")).catch(() => {});
+    desktop.window.setOptions({ width: 1260, height: 860 }).catch(() => {});
+  }
+  const legacy = { fk: store.get("key", ""), tk: store.get("t212key", ""), ts: store.get("t212secret", ""), te: store.get("t212env", "live") };
+  if (store.get("vault")) { const d = await showLock(); if (d) applySecrets(d); $("lockBtn").hidden = !d; }
+  else if (legacy.fk || legacy.tk) { applySecrets(legacy); saveSecrets().catch(() => {}); }
+  t212Resume();
+  if (S.key) {
+    const ok = await connect(S.key, false);
+    if (ok !== true) showBanner(WEB ? "err" : "info", WEB ? (typeof ok === "string" ? ok : "Couldn't connect to live prices.") : desktop?.childProcess ? "Press the button to start live prices again." : "Your key is saved. Live prices run in the Market Scout desktop app.", desktop?.childProcess ? "Start live prices" : "Set up live data");
+  } else if ((await desktop?.install?.state?.()) === "available" && !desktop?.childProcess) {
+    $("installBtn").hidden = false;
+  }
+})();
+})();
+</script>
