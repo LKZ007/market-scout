@@ -94,6 +94,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .lockline { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
 .passin { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 20px; letter-spacing: .3em; text-align: center; margin-top: 10px; }
 #lock, #newpass { z-index: 70; }
+.bio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px 16px; font-size: 16px; margin-top: 18px; }
 #lock { background: var(--bg); }
 .modal label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 10px; }
 @keyframes pulse { 50% { opacity: .3; } }
@@ -508,7 +509,9 @@ b, strong { font-weight: 500; }
 <div class="scrim" id="lock" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lockTitle" style="max-width:400px;text-align:center">
     <h2 id="lockTitle">Market Scout</h2>
-    <p class="muted" style="margin:0">Locked. Enter your passcode to unlock your keys.</p>
+    <p class="muted" style="margin:0">Locked to keep your keys and data private.</p>
+    <button class="btn primary bio-btn" id="bioBtn" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16c1.5 1 3.5 1 5 0"></path></svg><span id="bioBtnText">Unlock with Face ID</span></button>
+    <p class="small muted" id="bioOr" hidden style="margin:14px 0 0">or use your passcode</p>
     <input id="lockPass" class="passin" type="password" inputmode="numeric" autocomplete="off" aria-label="Passcode">
     <div id="lockMsg" class="msg err" hidden></div>
     <div class="row-btns" style="justify-content:center"><button class="btn primary" id="unlockBtn">Unlock</button><button class="btn" id="resetBtn">Forgot passcode</button></div>
@@ -542,6 +545,7 @@ b, strong { font-weight: 500; }
       <button class="btn" id="installBtn" hidden>Install as desktop app</button>
       <button class="btn" id="demoBtn">Not now</button>
       <button class="btn" id="forgetBtn" hidden>Remove my key</button>
+      <button class="btn" id="bioToggle" hidden>Turn on Face ID</button>
     </div>
     <p class="small muted" style="margin:14px 0 0">Your key is encrypted on this device with your passcode. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
   </div>
@@ -1249,10 +1253,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { hideTip(
 $("gloss").innerHTML = ["price", "marketCap", "pe", "eps", "dividend", "range52", "beta", "revGrowth", "margin", "ipo", "ipoPrice", "ticker", "exchange", "prevClose", "trend", "watchlist", "diversify", "weight", "pl", "value", "growth", "quality", "momentum", "safety", "roe", "debt"].map((k) => `<div class="card"><h3>${esc(TIPS[k][0])}</h3><p>${esc(TIPS[k][1])}</p></div>`).join("");
 
 /* ---------------- banner + status ---------------- */
-function showBanner(kind, text, action) {
+function showBanner(kind, text, action, onAction) {
   const b = $("banner"); b.hidden = false;
   b.innerHTML = `<p>${kind === "err" ? "<b>Problem.</b> " : ""}${esc(text)}</p>${action ? `<button class="btn primary" id="bannerBtn">${esc(action)}</button>` : ""}`;
-  const bb = $("bannerBtn"); if (bb) bb.onclick = openSetup;
+  const bb = $("bannerBtn"); if (bb) bb.onclick = onAction || openSetup;
 }
 function setStatus() {
   const pill = $("statusPill"), t = $("statusText");
@@ -1265,7 +1269,7 @@ async function checkMarket() {
 }
 
 /* ---------------- setup flow ---------------- */
-function openSetup() { $("setup").hidden = false; $("keyInput").value = S.key || ""; $("forgetBtn").hidden = !S.key; setupMsg(); $("keyInput").focus(); }
+function openSetup() { updateBioToggle(); $("setup").hidden = false; $("keyInput").value = S.key || ""; $("forgetBtn").hidden = !S.key; setupMsg(); $("keyInput").focus(); }
 function closeSetup() { $("setup").hidden = true; }
 function setupMsg(kind, text) { const m = $("setupMsg"); if (!text) { m.hidden = true; return; } m.hidden = false; m.className = "msg " + kind; m.textContent = text; }
 $("setupBtn").onclick = openSetup;
@@ -1319,8 +1323,12 @@ function goOff() {
 }
 
 /* ---------------- encrypted key vault (AES-256-GCM, key from passcode via PBKDF2) ---------------- */
-const V = { key: null, salt: null };
+const V = { dek: null };   // dek = the random "data key" that actually locks your keys (kept in memory only while unlocked)
 const b64 = (u8) => btoa(String.fromCharCode(...u8)); const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+const aesKey = (raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function enc(key, bytes) { const iv = rand(12); return { iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes))) }; }
+async function dec(key, o) { return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(o.iv) }, key, unb64(o.ct))); } // throws if the key is wrong
 async function deriveKey(pass, salt) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
@@ -1339,21 +1347,98 @@ function askNewPasscode() {
 async function saveSecrets() {
   const data = { fk: S.key || "", tk: T.key || "", ts: T.secret || "", te: T.env || "live" };
   for (const k of ["key", "t212key", "t212secret", "t212env"]) store.del(k); // never keep keys in plain text
-  if (!data.fk && !data.tk) { store.del("vault"); V.key = null; $("lockBtn").hidden = true; return; }
-  if (!V.key) { V.salt = crypto.getRandomValues(new Uint8Array(16)); V.key = await deriveKey(await askNewPasscode(), V.salt); }
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, V.key, new TextEncoder().encode(JSON.stringify(data))));
-  store.set("vault", { v: 1, salt: b64(V.salt), iv: b64(iv), ct: b64(ct) }); $("lockBtn").hidden = false;
+  if (!data.fk && !data.tk) { store.del("vault"); V.dek = null; $("lockBtn").hidden = true; updateBioToggle(); return; }
+  let v = store.get("vault"); let fresh = false;
+  if (!V.dek || !v || v.v !== 2) {
+    const salt = rand(16); V.dek = rand(32);
+    v = { v: 2, salt: b64(salt), pw: await enc(await deriveKey(await askNewPasscode(), salt), V.dek) }; fresh = true;
+  }
+  v.data = await enc(await aesKey(V.dek), new TextEncoder().encode(JSON.stringify(data)));
+  store.set("vault", v); $("lockBtn").hidden = false; updateBioToggle();
+  if (fresh) offerBio();
 }
 async function openVault(pass) {
-  const v = store.get("vault"); const salt = unb64(v.salt); const key = await deriveKey(pass, salt);
-  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, key, unb64(v.ct)); // throws on wrong passcode
-  V.key = key; V.salt = salt; return JSON.parse(new TextDecoder().decode(pt));
+  const v = store.get("vault"); const pk = await deriveKey(pass, unb64(v.salt));
+  if (v.v === 2) { V.dek = await dec(pk, v.pw); return JSON.parse(new TextDecoder().decode(await dec(await aesKey(V.dek), v.data))); }
+  // older vault format (passcode encrypted the keys directly): unlock it, then upgrade it to the new format
+  const d = JSON.parse(new TextDecoder().decode(await dec(pk, { iv: v.iv, ct: v.ct })));
+  V.dek = rand(32); const nv = { v: 2, salt: v.salt, pw: await enc(pk, V.dek) };
+  nv.data = await enc(await aesKey(V.dek), new TextEncoder().encode(JSON.stringify(d))); store.set("vault", nv);
+  return d;
 }
+
+/* ---------------- Face ID / Touch ID unlock (passkey + WebAuthn PRF) ---------------- */
+const BIO = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "Face ID" : /Mac/.test(navigator.userAgent) ? "Touch ID" : "fingerprint or face";
+async function bioAvailable() {
+  if (!WEB || !window.PublicKeyCredential || !window.isSecureContext) return false;
+  try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
+}
+async function prfKey(secret) { // turn the passkey's secret into an AES key
+  const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("market-scout-vault") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function bioSecret(credId, prfSalt) {
+  const a = await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: credId }], userVerification: "required", timeout: 60000, extensions: { prf: { eval: { first: prfSalt } } } } });
+  const r = a.getClientExtensionResults()?.prf?.results?.first;
+  if (!r) throw new Error("prf_unsupported");
+  return new Uint8Array(r);
+}
+async function enrollBio() {
+  if (!V.dek) throw new Error("locked");
+  const prfSalt = rand(32);
+  const c = await navigator.credentials.create({ publicKey: {
+    rp: { name: "Market Scout" }, user: { id: rand(16), name: "Market Scout", displayName: "Market Scout" },
+    challenge: rand(32), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+    timeout: 60000, extensions: { prf: { eval: { first: prfSalt } } } } });
+  const ext = c.getClientExtensionResults()?.prf;
+  if (!ext || ext.enabled === false) throw new Error("prf_unsupported");
+  const credId = new Uint8Array(c.rawId);
+  const secret = ext.results?.first ? new Uint8Array(ext.results.first) : await bioSecret(credId, prfSalt); // some devices need a second scan
+  const v = store.get("vault"); v.bio = { cred: b64(credId), prfSalt: b64(prfSalt), ...(await enc(await prfKey(secret), V.dek)) };
+  store.set("vault", v); updateBioToggle();
+}
+async function unlockBio() {
+  const v = store.get("vault"); const secret = await bioSecret(unb64(v.bio.cred), unb64(v.bio.prfSalt));
+  V.dek = await dec(await prfKey(secret), v.bio);
+  return JSON.parse(new TextDecoder().decode(await dec(await aesKey(V.dek), v.data)));
+}
+function bioError(e) {
+  if (e?.message === "prf_unsupported") return `${BIO} unlock needs iOS 18 / macOS 15 or newer with iCloud Keychain on. Your passcode still works.`;
+  if (e?.name === "NotAllowedError") return `${BIO} was cancelled. Try again, or use your passcode.`;
+  return `${BIO} didn't work on this device. Your passcode still works.`;
+}
+async function turnOnBio(report) {
+  try { await enrollBio(); report("ok", BIO === "Face ID" ? "Face ID is on. Next time, just look at your phone to unlock." : `${BIO} is on. You can use it next time instead of your passcode.`); }
+  catch (e) { report("err", bioError(e)); }
+}
+async function offerBio() {
+  const v = store.get("vault"); if (!v || v.bio || !(await bioAvailable())) return;
+  showBanner("info", `Unlock Market Scout with ${BIO} instead of typing your passcode?`, `Turn on ${BIO}`, () =>
+    turnOnBio((k, t) => showBanner(k === "err" ? "err" : "info", t)));
+}
+async function updateBioToggle() {
+  const b = $("bioToggle"); const v = store.get("vault");
+  if (!v || !V.dek || !(await bioAvailable())) { b.hidden = true; return; }
+  b.hidden = false; b.textContent = v.bio ? `Turn off ${BIO}` : `Turn on ${BIO}`;
+  b.onclick = async () => {
+    const cur = store.get("vault");
+    if (cur.bio) { delete cur.bio; store.set("vault", cur); updateBioToggle(); setupMsg("info", `${BIO} is off. You'll use your passcode.`); }
+    else turnOnBio((k, t) => setupMsg(k, t));
+  };
+}
+
 function applySecrets(d) { S.key = d.fk || ""; T.key = d.tk || ""; T.secret = d.ts || ""; T.env = d.te || "live"; $("t212Env").value = T.env; }
 function showLock() {
   return new Promise((resolve) => {
-    $("lock").hidden = false; $("lockMsg").hidden = true; $("lockPass").value = ""; setTimeout(() => $("lockPass").focus(), 50);
+    $("lock").hidden = false; $("lockMsg").hidden = true; $("lockPass").value = "";
+    const hasBio = !!store.get("vault")?.bio && WEB;
+    $("bioBtn").hidden = $("bioOr").hidden = !hasBio; $("bioBtnText").textContent = `Unlock with ${BIO}`;
+    if (!hasBio) setTimeout(() => $("lockPass").focus(), 50);
+    $("bioBtn").onclick = async () => {
+      try { const d = await unlockBio(); $("lock").hidden = true; resolve(d); }
+      catch (e) { const m = $("lockMsg"); m.hidden = false; m.textContent = bioError(e); }
+    };
     let resetArmed = false;
     const tryUnlock = async () => {
       $("unlockBtn").disabled = true;
@@ -1365,7 +1450,7 @@ function showLock() {
     $("lockPass").onkeydown = (e) => { if (e.key === "Enter") tryUnlock(); };
     $("resetBtn").onclick = () => {
       if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "Tap again to erase saved keys"; return; }
-      store.del("vault"); V.key = null; $("lock").hidden = true; resolve(null);
+      store.del("vault"); V.dek = null; $("lock").hidden = true; resolve(null);
     };
   });
 }
@@ -1422,11 +1507,12 @@ goOff();
     desktop.window.setOptions({ width: 1260, height: 860 }).catch(() => {});
   }
   const legacy = { fk: store.get("key", ""), tk: store.get("t212key", ""), ts: store.get("t212secret", ""), te: store.get("t212env", "live") };
-  if (store.get("vault")) { const d = await showLock(); if (d) applySecrets(d); $("lockBtn").hidden = !d; }
+  if (store.get("vault")) { const d = await showLock(); if (d) applySecrets(d); $("lockBtn").hidden = !d; updateBioToggle(); }
   else if (legacy.fk || legacy.tk) { applySecrets(legacy); saveSecrets().catch(() => {}); }
   t212Resume();
   if (S.key) {
     const ok = await connect(S.key, false);
+    if (ok === true) offerBio();
     if (ok !== true) showBanner(WEB ? "err" : "info", WEB ? (typeof ok === "string" ? ok : "Couldn't connect to live prices.") : desktop?.childProcess ? "Press the button to start live prices again." : "Your key is saved. Live prices run in the Market Scout desktop app.", desktop?.childProcess ? "Start live prices" : "Set up live data");
   } else if ((await desktop?.install?.state?.()) === "available" && !desktop?.childProcess) {
     $("installBtn").hidden = false;
