@@ -94,6 +94,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .lockline { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
 .passin { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 20px; letter-spacing: .3em; text-align: center; margin-top: 10px; }
 #lock, #newpass { z-index: 70; }
+.stay { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.stay select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 15px; }
 .bio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px 16px; font-size: 16px; margin-top: 18px; }
 #lock { background: var(--bg); }
 .modal label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 10px; }
@@ -547,7 +549,17 @@ b, strong { font-weight: 500; }
       <button class="btn" id="forgetBtn" hidden>Remove my key</button>
       <button class="btn" id="bioToggle" hidden>Turn on Face ID</button>
     </div>
-    <p class="small muted" style="margin:14px 0 0">Your key is encrypted on this device with your passcode. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
+    <div class="stay" id="stayRow" hidden>
+      <label for="stayFor">Stay unlocked on this device</label>
+      <select id="stayFor">
+        <option value="0">No, ask every time I open it</option>
+        <option value="3600000">For 1 hour</option>
+        <option value="86400000">For 1 day</option>
+        <option value="604800000">For 1 week</option>
+        <option value="-1">Until I tap Lock</option>
+      </select>
+    </div>
+    <p class="small muted" style="margin:14px 0 0">Your keys are saved on this device, encrypted, so you only enter them once. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
   </div>
 </div>
 
@@ -1354,7 +1366,7 @@ async function saveSecrets() {
     v = { v: 2, salt: b64(salt), pw: await enc(await deriveKey(await askNewPasscode(), salt), V.dek) }; fresh = true;
   }
   v.data = await enc(await aesKey(V.dek), new TextEncoder().encode(JSON.stringify(data)));
-  store.set("vault", v); $("lockBtn").hidden = false; updateBioToggle();
+  store.set("vault", v); $("lockBtn").hidden = false; updateBioToggle(); await rememberDevice();
   if (fresh) offerBio();
 }
 async function openVault(pass) {
@@ -1419,6 +1431,7 @@ async function offerBio() {
 }
 async function updateBioToggle() {
   const b = $("bioToggle"); const v = store.get("vault");
+  $("stayRow").hidden = !(v && V.dek); $("stayFor").value = String(stayFor());
   if (!v || !V.dek || !(await bioAvailable())) { b.hidden = true; return; }
   b.hidden = false; b.textContent = v.bio ? `Turn off ${BIO}` : `Turn on ${BIO}`;
   b.onclick = async () => {
@@ -1454,11 +1467,59 @@ function showLock() {
     };
   });
 }
-$("lockBtn").onclick = () => { try { location.reload(); } catch {} };
+/* ---------------- "stay unlocked on this device" ----------------
+   A random device key is created inside the browser and kept in IndexedDB as a NON-EXTRACTABLE key:
+   code can use it to unlock, but nobody (not even this app) can read it out or copy it to another device.
+   It locks a copy of the data key, so reopening the app on THIS device skips the passcode until the time runs out. */
+const STAY_DEFAULT = 604800000; // 1 week
+const stayFor = () => +store.get("stay", STAY_DEFAULT);
+function idb(op, val) {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open("market-scout", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("keys");
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction("keys", op === "get" ? "readonly" : "readwrite"); const st = tx.objectStore("keys");
+      const q = op === "get" ? st.get("device") : op === "set" ? st.put(val, "device") : st.delete("device");
+      q.onsuccess = () => resolve(q.result); q.onerror = () => reject(q.error);
+    };
+  });
+}
+async function rememberDevice() {
+  const v = store.get("vault"); if (!v || !V.dek) return;
+  const ms = stayFor();
+  if (!ms) { delete v.dev; store.set("vault", v); return; }
+  try {
+    let k = await idb("get");
+    if (!k) { k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); await idb("set", k); }
+    v.dev = { ...(await enc(k, V.dek)), until: ms < 0 ? 0 : Date.now() + ms };
+    store.set("vault", v);
+  } catch {}
+}
+async function forgetDevice() {
+  const v = store.get("vault"); if (v?.dev) { delete v.dev; store.set("vault", v); }
+  try { await idb("del"); } catch {}
+}
+async function unlockDevice() { // returns your saved keys, or null if the passcode / Face ID is needed
+  const v = store.get("vault"); if (!v?.dev) return null;
+  if (v.dev.until && Date.now() > v.dev.until) { await forgetDevice(); return null; }
+  try {
+    const k = await idb("get"); if (!k) return null;
+    V.dek = await dec(k, v.dev);
+    const d = JSON.parse(new TextDecoder().decode(await dec(await aesKey(V.dek), v.data)));
+    rememberDevice(); // each visit restarts the timer
+    return d;
+  } catch { return null; }
+}
+$("stayFor").onchange = () => { store.set("stay", +$("stayFor").value); rememberDevice(); setupMsg("ok", +$("stayFor").value ? "Saved. Market Scout will stay unlocked on this device." : "Saved. Market Scout will ask for your passcode or Face ID every time."); };
+$("lockBtn").onclick = async () => { await forgetDevice(); try { location.reload(); } catch {} };
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && store.get("vault")) location.reload(); // auto-lock after 5 min away
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || !store.get("vault")) return;
+  const v = store.get("vault");
+  if (!stayFor() && Date.now() - hiddenAt > 5 * 60 * 1000) location.reload();          // "ask every time": auto-lock after 5 min away
+  else if (v.dev?.until && Date.now() > v.dev.until) forgetDevice().then(() => location.reload()); // time's up
 });
 $("welcomeLive").onclick = openSetup;
 $("welcomeT212").onclick = () => showView("portfolio");
@@ -1507,7 +1568,11 @@ goOff();
     desktop.window.setOptions({ width: 1260, height: 860 }).catch(() => {});
   }
   const legacy = { fk: store.get("key", ""), tk: store.get("t212key", ""), ts: store.get("t212secret", ""), te: store.get("t212env", "live") };
-  if (store.get("vault")) { const d = await showLock(); if (d) applySecrets(d); $("lockBtn").hidden = !d; updateBioToggle(); }
+  if (store.get("vault")) {
+    const d = (await unlockDevice()) || (await showLock());
+    if (d) { applySecrets(d); rememberDevice(); }
+    $("lockBtn").hidden = !d; updateBioToggle();
+  }
   else if (legacy.fk || legacy.tk) { applySecrets(legacy); saveSecrets().catch(() => {}); }
   t212Resume();
   if (S.key) {
