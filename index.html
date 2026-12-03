@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Market Scout">
-<meta name="theme-color" content="#08080a">
+<meta name="theme-color" content="#13082a">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://finnhub.io https://en.wikipedia.org https://query1.finance.yahoo.com https://*.workers.dev https://live.trading212.com https://demo.trading212.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="icon-v3-192.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-v3-180.png"><link rel="manifest" href="manifest-v3.webmanifest">
-<style>:root{color-scheme:dark;background:#08080a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
+<style>:root{color-scheme:dark;background:#000 linear-gradient(180deg,#13082a,#000 60%);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
 </head><body><title>Market Scout</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -48,8 +48,8 @@
 h2 { letter-spacing: 0; font-weight: 700; }
 .brand { letter-spacing: .02em; }
 .card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
-.top { background: rgba(8, 8, 10, .8) !important; border-bottom-color: rgba(201, 204, 210, .12) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-body::before { background: #08080a !important; }
+.top { background: rgba(19, 8, 42, .55) !important; border-bottom-color: rgba(201, 204, 210, .12) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body::before { background: #13082a !important; }
 .tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
 
 * { box-sizing: border-box; }
@@ -397,10 +397,9 @@ b, strong { font-weight: 500; }
    LESSON: because every colour is a CSS variable (--bg, --panel, --purple…), changing a handful of
    lines re-colours the whole app. Same idea for --r-card: one number, every card. */
 body { background:
-  radial-gradient(900px 520px at 0% -10%, rgba(124, 77, 255, .16), transparent 62%),
-  radial-gradient(800px 460px at 100% 0%, rgba(150, 90, 255, .08), transparent 60%),
-  radial-gradient(1000px 600px at 50% 115%, rgba(91, 47, 214, .10), transparent 60%),
-  var(--bg); background-attachment: fixed; }
+  radial-gradient(700px 420px at 15% -5%, rgba(110, 60, 230, .14), transparent 65%),
+  linear-gradient(180deg, #13082a 0%, #0c0519 28%, #060309 62%, #000000 100%);
+  background-color: #000; background-attachment: fixed; min-height: 100vh; }
 .card { border-radius: var(--r-card); border-color: rgba(201, 204, 210, .12); background: linear-gradient(180deg, rgba(24, 24, 27, .92) 0%, rgba(14, 14, 16, .94) 100%); box-shadow: var(--shadow); }
 .metric, .lens, .glance, .tbl-wrap, .bar .track, .range .track { border-radius: var(--r-inner); }
 .metric { background: rgba(255, 255, 255, .02); border-color: rgba(201, 204, 210, .1); }

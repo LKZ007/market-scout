@@ -78,8 +78,8 @@
 h2 { letter-spacing: 0; font-weight: 700; }
 .brand { letter-spacing: .02em; }
 .card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
-.top { background: rgba(8, 8, 10, .8) !important; border-bottom-color: rgba(201, 204, 210, .12) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-body::before { background: #08080a !important; }
+.top { background: rgba(19, 8, 42, .55) !important; border-bottom-color: rgba(201, 204, 210, .12) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body::before { background: #13082a !important; }
 .tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
 
 /* Makes width include padding and borders, so boxes are the size you say. Almost every site starts with this. */
@@ -435,10 +435,9 @@ b, strong { font-weight: 500; }
    LESSON: because every colour is a CSS variable (--bg, --panel, --purple…), changing a handful of
    lines re-colours the whole app. Same idea for --r-card: one number, every card. */
 body { background:
-  radial-gradient(900px 520px at 0% -10%, rgba(124, 77, 255, .16), transparent 62%),
-  radial-gradient(800px 460px at 100% 0%, rgba(150, 90, 255, .08), transparent 60%),
-  radial-gradient(1000px 600px at 50% 115%, rgba(91, 47, 214, .10), transparent 60%),
-  var(--bg); background-attachment: fixed; }
+  radial-gradient(700px 420px at 15% -5%, rgba(110, 60, 230, .14), transparent 65%),
+  linear-gradient(180deg, #13082a 0%, #0c0519 28%, #060309 62%, #000000 100%);
+  background-color: #000; background-attachment: fixed; min-height: 100vh; }
 .card { border-radius: var(--r-card); border-color: rgba(201, 204, 210, .12); background: linear-gradient(180deg, rgba(24, 24, 27, .92) 0%, rgba(14, 14, 16, .94) 100%); box-shadow: var(--shadow); }
 .metric, .lens, .glance, .tbl-wrap, .bar .track, .range .track { border-radius: var(--r-inner); }
 .metric { background: rgba(255, 255, 255, .02); border-color: rgba(201, 204, 210, .1); }
