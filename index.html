@@ -168,6 +168,32 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 #tip { position: fixed; z-index: 60; max-width: 300px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
 #tip b { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 14.5px; }
 
+/* discover */
+.discover { display: grid; gap: 22px; min-width: 0; }
+.strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.strip::-webkit-scrollbar, .shelf .row::-webkit-scrollbar, .shelf .chips::-webkit-scrollbar { display: none; }
+.strip button { flex: none; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; color: var(--fg); font-size: 13.5px; }
+.strip .pc { font-family: var(--f-num); }
+.shelf { display: grid; gap: 12px; min-width: 0; }
+.shelf .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.shelf .chips button { flex: none; border: 0; background: none; color: var(--muted); padding: 9px 16px; border-radius: 12px; font-size: 15px; font-family: var(--f-display); white-space: nowrap; }
+.shelf .chips button[aria-selected="true"] { background: var(--panel-2); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.shelf .row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+.scard { flex: none; width: 152px; scroll-snap-align: start; text-align: left; background: linear-gradient(180deg, var(--panel), #0f0f11); border: 1px solid var(--line); border-radius: 18px; padding: 14px; color: var(--fg); display: grid; gap: 4px; align-content: start; min-height: 168px; transition: border-color .2s, transform .2s; }
+.scard:hover { border-color: #6d4bd8; transform: translateY(-2px); }
+.scard .tile { width: 42px; height: 42px; border-radius: 12px; font-size: 18px; margin-bottom: 6px; }
+.scard .nm { font-size: 14px; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.scard .px { font-family: var(--f-num); font-size: 18px; margin-top: 6px; }
+.scard .dp { font-family: var(--f-num); font-size: 13px; }
+.scard .mk { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); padding: 4px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; justify-self: start; }
+.back:hover { color: var(--fg); }
+@media (max-width: 860px) { .research.home .watch { display: none; } }
+/* range buttons under the chart */
+.ranges { display: flex; gap: 4px; justify-content: space-between; padding: 6px 0 4px; }
+.ranges button { flex: 1; border: 0; background: none; color: var(--muted); padding: 8px 0; border-radius: 10px; font-family: var(--f-num); font-size: 13px; letter-spacing: .04em; }
+.ranges button[aria-pressed="true"] { background: #1d1530; color: #e9e2ff; box-shadow: inset 0 0 0 1px #3b2a6b; }
+.chart-wrap canvas { touch-action: pan-y; cursor: crosshair; }
 .seg { display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button { flex: 1 0 auto; border: 0; background: none; color: var(--muted); padding: 9px 14px; border-radius: 9px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; white-space: nowrap; position: relative; }
@@ -376,7 +402,14 @@ b, strong { font-weight: 500; }
       <div class="lockline"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>Keys are encrypted with AES-256 on your device. Data goes straight from your device to Finnhub and Trading 212 over HTTPS, with no server in between.</div>
     </div>
 
+    <div class="discover" id="discover" hidden>
+      <div class="strip" id="strip"></div>
+      <div id="shelves"></div>
+      <p class="small muted" style="margin:4px 2px 0">Rows are themes picked by Market Scout to help you explore, not rankings or tips. "Biggest moves today" sorts the shares on this page by today's % change.</p>
+    </div>
+
     <div class="detail" id="detail" hidden>
+      <button class="back" id="backBtn" aria-label="Back to Discover"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Discover</button>
       <div class="co-head">
         <div class="tile" id="coTile">N</div>
         <div class="who">
@@ -393,7 +426,10 @@ b, strong { font-weight: 500; }
           <span class="updated" id="updated"></span>
         </div>
         <p class="plain" id="pricePlain"></p>
-        <div class="chart-wrap"><canvas id="chart" aria-label="Live price chart"></canvas></div>
+        <div class="chart-wrap"><canvas id="chart" aria-label="Price chart. Touch or hover to see the price at any point."></canvas></div>
+        <div class="ranges" id="ranges" role="group" aria-label="Chart time range">
+          <button data-r="1D" aria-pressed="true">1D</button><button data-r="1W">1W</button><button data-r="1M">1M</button><button data-r="3M">3M</button><button data-r="1Y">1Y</button><button data-r="MAX">MAX</button>
+        </div>
         <div class="chart-note" id="chartNote"></div>
         <div class="daystats">
           <div><span class="lbl">Opened at <button class="q" data-tip="open" aria-label="Explain opened at">?</button></span><div class="v" id="dOpen">—</div></div>
@@ -780,26 +816,58 @@ S.noPrice = {};
 // exchanges' prices there can be delayed (often about 15 minutes), and phone browsers may block it.
 const YH = "https://query1.finance.yahoo.com/v8/finance/chart/";
 S.yAt = {}; S.yBlocked = false;
-async function yahooQuote(sym) {
-  const url = YH + encodeURIComponent(sym) + "?range=1d&interval=5m";
+const RANGES = { "1D": ["1d", "5m"], "1W": ["5d", "30m"], "1M": ["1mo", "1d"], "3M": ["3mo", "1d"], "1Y": ["1y", "1d"], "MAX": ["max", "1mo"] };
+const RANGE_WORDS = { "1D": "today", "1W": "past week", "1M": "past month", "3M": "past 3 months", "1Y": "past year", "MAX": "since records began" };
+async function yahooChart(sym, range = "1d", interval = "5m") {
+  const url = YH + encodeURIComponent(sym) + `?range=${range}&interval=${interval}`;
   let body;
   if (S.transport === "curl") {
-    if (!/^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/[A-Za-z0-9.%\-^=]+\?range=1d&interval=5m$/.test(url)) throw new Error("Blocked an unusual address");
+    if (!/^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/[A-Za-z0-9.%\-^=]+\?range=(1d|5d|1mo|3mo|1y|max)&interval=(5m|30m|1d|1wk|1mo)$/.test(url)) throw new Error("Blocked an unusual address");
     const r = await desktop.childProcess.exec('curl -s -m 10 -A "Mozilla/5.0" "' + url + '"', { timeout: 15000 });
     body = r.stdout;
   } else {
     try { const r = await fetch(url); body = await r.text(); }
     catch { S.yBlocked = true; return null; }      // the browser refused (CORS)
   }
-  const res = JSON.parse(body)?.chart?.result?.[0]; const m = res?.meta;
+  const res = JSON.parse(body)?.chart?.result?.[0]; if (!res?.meta) return null;
+  const qd = res.indicators?.quote?.[0] || {}; const ts = res.timestamp || [];
+  return { meta: res.meta, qd, pts: ts.map((t, i) => ({ t: t * 1000, p: qd.close?.[i] })).filter((x) => x.p != null) };
+}
+async function yahooQuote(sym) {
+  const r = await yahooChart(sym, "1d", "5m"); const m = r?.meta;
   if (!m || m.regularMarketPrice == null) return null;
   const pc = m.chartPreviousClose ?? m.previousClose, c = m.regularMarketPrice;
-  const qd = res.indicators?.quote?.[0] || {}; const ts = res.timestamp || [];
-  const o = (qd.open || []).find((x) => x != null);
+  const o = (r.qd.open || []).find((x) => x != null);
   return { c, pc, o, h: m.regularMarketDayHigh, l: m.regularMarketDayLow, d: pc != null ? c - pc : null, dp: pc ? (c - pc) / pc * 100 : null,
-    t: m.regularMarketTime, cur: m.currency, src: "Yahoo Finance", tz: m.exchangeTimezoneName,
-    pts: ts.map((t, i) => ({ t: t * 1000, p: qd.close?.[i] })).filter((x) => x.p != null) };
+    t: m.regularMarketTime, cur: m.currency, src: "Yahoo Finance", tz: m.exchangeTimezoneName, pts: r.pts };
 }
+/* ---------------- chart ranges ---------------- */
+S.range = "1D"; S.series = {}; S.hoverX = null;
+async function loadRange(sym, rg) {
+  const key = sym + "|" + rg, have = S.series[key];
+  if (have && (have.loading || Date.now() - have.at < (rg === "1D" ? 60000 : 300000))) return;
+  S.series[key] = { ...(have || {}), loading: true };
+  let r = null; try { r = await yahooChart(sym, ...RANGES[rg]); } catch {}
+  S.series[key] = { pts: r?.pts || null, at: Date.now(), loading: false, cur: r?.meta?.currency };
+  if (rg === "1D" && r?.pts?.length > (S.ticks[sym]?.length || 0)) S.ticks[sym] = r.pts.slice(-900);   // seed today's line with real 5-minute prices
+  if (S.sel === sym) { drawChart(); rangeChip(); chartNote(); }
+}
+function rangeChip() {
+  if (S.range === "1D") return renderPrice();
+  const pts = S.series[S.sel + "|" + S.range]?.pts; const c = $("chg");
+  if (!pts || pts.length < 2) { c.textContent = "—"; c.className = "chip flat"; return; }
+  const a = pts[0].p, z = pts[pts.length - 1].p, d = z - a, dp = d / a * 100;
+  c.textContent = `${d >= 0 ? "+" : "−"}${money(Math.abs(d), curOf(S.sel))} (${pct(dp)}) ${RANGE_WORDS[S.range]}`; c.className = "chip " + dir(dp);
+}
+document.querySelectorAll("#ranges button").forEach((b) => b.onclick = () => {
+  S.range = b.dataset.r; document.querySelectorAll("#ranges button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  S.hoverX = null; loadRange(S.sel, S.range); drawChart(); rangeChip(); chartNote();
+});
+{ const cv = $("chart");
+  const mv = (e) => { const r = cv.getBoundingClientRect(); S.hoverX = e.clientX - r.left; drawChart(); };
+  cv.addEventListener("pointermove", mv); cv.addEventListener("pointerdown", mv);
+  cv.addEventListener("pointerleave", () => { S.hoverX = null; drawChart(); });
+  cv.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") { S.hoverX = null; drawChart(); } }); }
 async function pollQuote(sym, background = true) {
   if (S.inflight.has(sym)) return;
   S.inflight.add(sym);
@@ -812,7 +880,7 @@ async function pollQuote(sym, background = true) {
       const prev = S.quotes[sym]?.c; S.quotes[sym] = { ...y, at: Date.now() }; delete S.noPrice[sym];
       if (y.pts.length > (S.ticks[sym]?.length || 0)) S.ticks[sym] = y.pts.slice(-900);   // real 5-minute prices from today
       if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); drawChart(); }
-      renderWatchRow(sym); return;
+      renderWatchRow(sym); updateCards(sym); return;
     }
     const q = await api("quote", { symbol: sym }, background);
     if (q && !q.c && !q.pc && !isUS(sym)) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); }
@@ -821,7 +889,7 @@ async function pollQuote(sym, background = true) {
       S.quotes[sym] = { ...q, at: Date.now() };
       pushTick(sym, q.c);
       if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); drawChart(); }
-      renderWatchRow(sym);
+      renderWatchRow(sym); updateCards(sym);
     }
   } catch (e) {
     if (!isUS(sym) || /access/i.test(e.message) && S.quotes[S.watch[0]]) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); }
@@ -836,7 +904,7 @@ function renderWatch() {
   for (const sym of S.watch) {
     const li = document.createElement("li"); li.dataset.sym = sym;
     li.innerHTML = `<button class="row" aria-current="${sym === S.sel}"><span style="min-width:0"><span class="sym">${esc(sym)}</span><div class="nm">${esc(S.names[sym] || "")}</div></span><canvas width="128" height="48" aria-hidden="true"></canvas><span class="px"><div class="p">—</div><div class="chg flat">—</div></span></button>`;
-    li.querySelector("button").onclick = () => select(sym);
+    li.querySelector("button").onclick = () => openStock(sym);
     ul.appendChild(li); renderWatchRow(sym);
   }
 }
@@ -875,7 +943,7 @@ function renderPrice(prev) {
   }
   const cur = curOf(S.sel); el.textContent = money(q.c, cur);
   if (prev != null && prev !== q.c) { el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
-  const c = $("chg"); c.textContent = q.d == null ? "—" : (q.d > 0 ? "+" : "") + q.d.toFixed(2) + "  (" + pct(q.dp) + ")"; c.className = "chip " + (q.dp == null ? "flat" : dir(q.dp));
+  const c = $("chg"); if (S.range !== "1D") { rangeChip(); } else c.textContent = q.d == null ? "—" : (q.d > 0 ? "+" : "") + q.d.toFixed(2) + "  (" + pct(q.dp) + ") today"; if (S.range === "1D") c.className = "chip " + (q.dp == null ? "flat" : dir(q.dp));
   const nm = S.profile[S.sel]?.name || S.names[S.sel] || S.sel;
   const when = q.t ? new Date(q.t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : null;
   const src = q.src ? ` Source: ${q.src}, last trade ${when ? "at " + when + " your time" : "time unknown"}. Prices from this source can be delayed (often about 15 minutes).` : "";
@@ -885,39 +953,69 @@ function renderPrice(prev) {
   $("dOpen").textContent = money(q.o, cur); $("dHigh").textContent = money(q.h, cur); $("dLow").textContent = money(q.l, cur); $("dPrev").textContent = money(q.pc, cur);
   renderRangeMarker();
 }
+// LESSON: the chart is drawn on a <canvas> with plain JavaScript. "shadowBlur" makes the
+// line glow, and a gradient that fades to transparent gives the soft purple fill underneath.
+const PURPLE = { line: "#a98bff", glow: "rgba(124, 77, 255, 0.85)", fillTop: "rgba(109, 59, 230, 0.50)", fillBot: "rgba(60, 20, 140, 0)", pill: "#5b2fd6" };
 function drawChart() {
   const cv = $("chart"); const box = cv.getBoundingClientRect(); if (!box.width) return;
   const dpr = window.devicePixelRatio || 1; cv.width = box.width * dpr; cv.height = box.height * dpr;
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, box.width, box.height);
-  const pts = S.ticks[S.sel] || []; const q = S.quotes[S.sel]; const W = box.width, H = box.height;
-  const padL = 8, padR = 74, padT = 12, padB = 24;
+  const sym = S.sel, cur = curOf(sym), day = S.range === "1D";
+  const ser = day ? null : S.series[sym + "|" + S.range];
+  const pts = day ? (S.ticks[sym] || []) : (ser?.pts || []); const q = S.quotes[sym]; const W = box.width, H = box.height;
+  const padL = 4, padR = 70, padT = 14, padB = 24;
   ctx.font = "12px " + css("--f-num"); ctx.fillStyle = css("--muted");
-  if (pts.length < 2) { ctx.fillText(S.mode === "live" ? "Collecting live prices… the line grows as new prices arrive." : "", padL, H / 2); return; }
+  if (pts.length < 2) {
+    const msg = S.mode !== "live" ? "" : day ? "Collecting live prices… the line grows as new prices arrive."
+      : ser?.loading || !ser ? "Loading price history…"
+      : S.yBlocked && S.transport !== "curl" ? "Longer charts come from Yahoo Finance, which this browser blocked. They work in the desktop app." : "No price history available for this share.";
+    ctx.fillText(msg, padL, H / 2); return;
+  }
   const ps = pts.map((x) => x.p); let mn = Math.min(...ps), mx = Math.max(...ps);
-  if (q?.pc && Math.abs(q.pc - mn) / mn < 0.03 && Math.abs(q.pc - mx) / mx < 0.03) { mn = Math.min(mn, q.pc); mx = Math.max(mx, q.pc); }
-  const rg = (mx - mn) || mx * 0.002; mn -= rg * 0.08; mx += rg * 0.08;
+  if (day && q?.pc && Math.abs(q.pc - mn) / mn < 0.03 && Math.abs(q.pc - mx) / mx < 0.03) { mn = Math.min(mn, q.pc); mx = Math.max(mx, q.pc); }
+  const rg = (mx - mn) || mx * 0.002; mn -= rg * 0.08; mx += rg * 0.12;
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t; const tr = Math.max(1, t1 - t0);
   const X = (t) => padL + (t - t0) / tr * (W - padL - padR), Y = (v) => padT + (1 - (v - mn) / (mx - mn)) * (H - padT - padB);
-  // grid + labels
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted");
-  for (let i = 0; i <= 3; i++) { const v = mn + (mx - mn) * i / 3; const y = Y(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(money(v), W - padR + 8, y + 4); }
-  const tf = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  // faint grid + right-hand price labels
+  ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1; ctx.fillStyle = css("--muted");
+  for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4; const y = Y(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(money(v, cur), W - padR + 8, y + 4); }
+  const tf = (t) => day || S.range === "1W" ? new Date(t).toLocaleString("en-GB", { weekday: S.range === "1W" ? "short" : undefined, hour: "2-digit", minute: "2-digit" })
+    : new Date(t).toLocaleDateString("en-GB", { day: S.range === "MAX" || S.range === "1Y" ? undefined : "numeric", month: "short", year: S.range === "MAX" || S.range === "1Y" ? "numeric" : undefined });
   ctx.fillText(tf(t0), padL, H - 6); const e = tf(t1); ctx.fillText(e, W - padR - ctx.measureText(e).width, H - 6);
-  // previous close
-  if (q?.pc && q.pc >= mn && q.pc <= mx) { ctx.setLineDash([5, 4]); ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(padL, Y(q.pc)); ctx.lineTo(W - padR, Y(q.pc)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText("yesterday", padL + 4, Y(q.pc) - 5); }
-  const upc = css(ps[ps.length - 1] >= (q?.pc ?? ps[0]) ? "--up" : "--down");
-  // area
-  const g = ctx.createLinearGradient(0, padT, 0, H - padB); g.addColorStop(0, upc + "40"); g.addColorStop(1, upc + "00");
-  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
-  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); ctx.strokeStyle = upc; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
-  const lx = X(t1), ly = Y(ps[ps.length - 1]); ctx.fillStyle = upc; ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(lx, ly, 9 + (S.tick % 2) * 2, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  if (day && q?.pc && q.pc >= mn && q.pc <= mx) { ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.moveTo(padL, Y(q.pc)); ctx.lineTo(W - padR, Y(q.pc)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText("yesterday", padL + 4, Y(q.pc) - 5); }
+  const path = () => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); };
+  // purple fill
+  const g = ctx.createLinearGradient(0, padT, 0, H - padB); g.addColorStop(0, PURPLE.fillTop); g.addColorStop(1, PURPLE.fillBot);
+  path(); ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  // glowing line: draw once blurred, then once sharp on top
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.save(); ctx.shadowColor = PURPLE.glow; ctx.shadowBlur = 14; path(); ctx.strokeStyle = PURPLE.line; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+  path(); ctx.strokeStyle = PURPLE.line; ctx.lineWidth = 1.8; ctx.stroke();
+  // latest price: line across + pill on the right
+  const last = ps[ps.length - 1], ly = Y(last), lx = X(t1);
+  ctx.strokeStyle = "rgba(169,139,255,0.55)"; ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
+  const lbl = money(last, cur); const lw = ctx.measureText(lbl).width + 12;
+  ctx.fillStyle = PURPLE.pill; ctx.beginPath(); ctx.roundRect(W - padR + 2, ly - 10, lw, 20, 6); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(lbl, W - padR + 8, ly + 4);
+  ctx.save(); ctx.shadowColor = PURPLE.glow; ctx.shadowBlur = 16; ctx.fillStyle = PURPLE.line; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (day) { ctx.globalAlpha = 0.25; ctx.fillStyle = PURPLE.line; ctx.beginPath(); ctx.arc(lx, ly, 9 + (S.tick % 2) * 2, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+  // touch / hover: show the exact price and time at that point
+  if (S.hoverX != null && S.hoverX >= padL && S.hoverX <= W - padR) {
+    let best = pts[0]; for (const p of pts) if (Math.abs(X(p.t) - S.hoverX) < Math.abs(X(best.t) - S.hoverX)) best = p;
+    const hx = X(best.t), hy = Y(best.p);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, H - padB); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+    const when = new Date(best.t).toLocaleString("en-GB", day || S.range === "1W" ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric" });
+    const txt = `${money(best.p, cur)} · ${when}`; const tw = ctx.measureText(txt).width + 16;
+    const bx = Math.min(Math.max(hx - tw / 2, padL), W - padR - tw);
+    ctx.fillStyle = "rgba(29,21,48,0.95)"; ctx.beginPath(); ctx.roundRect(bx, 0, tw, 20, 6); ctx.fill(); ctx.fillStyle = "#e9e2ff"; ctx.fillText(txt, bx + 8, 14);
+  }
 }
 function chartNote() {
   const n = S.ticks[S.sel]?.length || 0;
   $("chartNote").textContent = S.mode !== "live" ? ""
     : S.marketOpen === false ? `The US market is closed, so the price isn't moving. It reopens at 2:30 pm UK time on weekdays. ${n} price checks so far.`
-    : `Live line built from ${n} price checks since you opened this company. A new point arrives about every 2 seconds. The dashed line is yesterday's closing price.`;
+    : S.range !== "1D" ? `Closing prices, ${RANGE_WORDS[S.range]} (source: Yahoo Finance). Touch or hover over the chart to see the price on any day.`
+    : `Today's line: ${n} prices so far, updating every few seconds. The dashed line is yesterday's closing price. Touch or hover to see any point.`;
 }
 
 function metricCard(tip, label, value, sentence, badge) {
@@ -1289,8 +1387,8 @@ async function select(sym) {
   S.sel = sym; store.set("sel", sym);
   renderMode();
   if (S.mode !== "live") return;
-  renderCompany(); renderPrice(); drawChart();
-  pollQuote(sym, false);
+  S.hoverX = null; renderCompany(); renderPrice(); drawChart();
+  pollQuote(sym, false); loadRange(sym, "1D"); if (S.range !== "1D") loadRange(sym, S.range);
   const tasks = [];
   if (!S.profile[sym]) tasks.push(api("stock/profile2", { symbol: sym }).then((p) => { if (p && p.name) { S.profile[sym] = p; S.names[sym] = p.name; store.set("names", S.names); renderWatchRow(sym); } }));
   if (!S.metric[sym]) tasks.push(api("stock/metric", { symbol: sym, metric: "all" }).then((r) => { if (r) S.metric[sym] = r.metric || {}; }));
@@ -1341,7 +1439,7 @@ async function doSearch() {
 function pick(it) {
   $("results").hidden = true; $("q").value = "";
   if (it.description && !S.names[it.symbol]) S.names[it.symbol] = titleCase(it.description);
-  showView("research"); select(it.symbol);
+  openStock(it.symbol);
 }
 const titleCase = (s) => String(s).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
 
@@ -1376,7 +1474,7 @@ function renderIpos() {
   $("ipoPast").innerHTML = past.length ? past.map(card).join("") : `<div class="empty">${S.mode !== "live" ? "Turn on live prices to see real new listings." : "No new listings in the past 30 days."}</div>`;
   $("ipoFuture").innerHTML = fut.length ? fut.map(card).join("") : '<div class="empty">Nothing scheduled in the next 30 days yet. Companies usually announce a few weeks ahead.</div>';
   document.querySelectorAll("#view-ipos button[data-sym]").forEach((b) => b.onclick = () => {
-    S.names[b.dataset.sym] = b.dataset.name; showView("research"); select(b.dataset.sym);
+    S.names[b.dataset.sym] = b.dataset.name; openStock(b.dataset.sym);
   });
 }
 
@@ -1462,7 +1560,7 @@ function renderPortfolio() {
   document.querySelectorAll("#pfRows button[data-research]").forEach((b) => b.onclick = () => {
     const sym = b.dataset.research;
     if (S.mode !== "live") { showView("research"); openSetup(); return; }
-    S.names[sym] = S.names[sym] || b.dataset.name; showView("research"); select(sym);
+    S.names[sym] = S.names[sym] || b.dataset.name; openStock(sym);
   });
   $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds";
   renderPfChecks(sorted, tot, cur, cash, total);
@@ -1659,7 +1757,76 @@ function goLive(key) {
   checkMarket(); if (!$("view-ipos").hidden) loadIpos(); else loadIpos();
   return true;
 }
-function renderMode() { $("welcome").hidden = S.mode === "live"; $("detail").hidden = S.mode !== "live"; $("watchCard").hidden = S.mode !== "live"; $("view-research").classList.toggle("solo", S.mode !== "live"); }
+function renderMode() {
+  const live = S.mode === "live";
+  $("welcome").hidden = live; $("detail").hidden = !live || S.home; $("discover").hidden = !live || !S.home; $("watchCard").hidden = !live;
+  $("view-research").classList.toggle("solo", !live); $("view-research").classList.toggle("home", live && S.home);
+  if (live && S.home) renderDiscover();
+}
+
+/* ---------------- Discover: rows of stock cards ---------------- */
+// LESSON: the shelves below are just data (an array of objects). One function turns that data
+// into cards. To add a new theme, you add one line to SHELVES; no new HTML needed.
+S.home = true;
+const NAMES = { AAPL: "Apple", MSFT: "Microsoft", NVDA: "Nvidia", GOOGL: "Alphabet (Google)", AMZN: "Amazon", META: "Meta Platforms", TSLA: "Tesla",
+  AMD: "AMD", AVGO: "Broadcom", TSM: "TSMC", ARM: "Arm Holdings", INTC: "Intel", JPM: "JPMorgan Chase", BAC: "Bank of America", GS: "Goldman Sachs",
+  XOM: "ExxonMobil", CVX: "Chevron", LLY: "Eli Lilly", JNJ: "Johnson & Johnson", PFE: "Pfizer", NVO: "Novo Nordisk",
+  "SHEL.L": "Shell", "AZN.L": "AstraZeneca", "HSBA.L": "HSBC", "ULVR.L": "Unilever", "BP.L": "BP", "RR.L": "Rolls-Royce", "BARC.L": "Barclays",
+  "LLOY.L": "Lloyds Banking Group", "RIO.L": "Rio Tinto", "GLEN.L": "Glencore", "GSK.L": "GSK", "BA.L": "BAE Systems",
+  SPY: "S&P 500 fund (SPY)", QQQ: "Nasdaq 100 fund (QQQ)", "ISF.L": "FTSE 100 fund (ISF)" };
+const STRIP = ["SPY", "QQQ", "ISF.L"];
+const SHELVES = [
+  [["Your watchlist", () => S.watch], ["Biggest moves today", () => movers()]],
+  [["Big tech", ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"]], ["UK giants", ["SHEL.L", "AZN.L", "HSBA.L", "ULVR.L", "RR.L", "BP.L", "BARC.L", "LLOY.L"]], ["AI chips", ["NVDA", "AMD", "AVGO", "TSM", "ARM", "INTC"]]],
+  [["Banks", ["JPM", "BAC", "GS", "HSBA.L", "BARC.L", "LLOY.L"]], ["Energy & mining", ["XOM", "CVX", "SHEL.L", "BP.L", "RIO.L", "GLEN.L"]], ["Healthcare", ["LLY", "JNJ", "PFE", "AZN.L", "GSK.L", "NVO"]], ["Defence", ["BA.L", "RR.L"]]],
+];
+S.shelf = store.get("shelf", [0, 0, 0]);
+const listOf = (x) => typeof x === "function" ? x() : x;
+const allDiscover = () => [...new Set([...STRIP, ...S.watch, ...SHELVES.slice(1).flatMap((g) => g.flatMap(([, l]) => listOf(l)))])];
+function movers() {
+  return allDiscover().filter((s) => !STRIP.includes(s) && S.quotes[s]?.dp != null).sort((a, b) => Math.abs(S.quotes[b].dp) - Math.abs(S.quotes[a].dp)).slice(0, 8);
+}
+const nameOf = (sym) => S.names[sym] || NAMES[sym] || sym;
+function cardHTML(sym) {
+  const q = S.quotes[sym], nm = nameOf(sym);
+  const dp = q?.dp; const arrow = dp == null ? "" : dp >= 0 ? "↗ " : "↘ ";
+  return `<button class="scard" data-sym="${esc(sym)}"><div class="tile">${esc(nm[0].toUpperCase())}</div><span class="mk">${esc(isUS(sym) ? "US" : marketOf(sym))} · ${esc(sym)}</span><div class="nm">${esc(nm)}</div>`
+    + `<div class="px">${q ? esc(money(q.c, curOf(sym))) : S.noPrice[sym] ? "No price" : "…"}</div><div class="dp ${dp == null ? "flat" : dir(dp)}">${dp == null ? "&nbsp;" : arrow + pct(Math.abs(dp)).replace("+", "")}</div></button>`;
+}
+function renderDiscover() {
+  $("strip").innerHTML = STRIP.map((sym) => { const q = S.quotes[sym]; return `<button data-sym="${sym}"><span>${esc(NAMES[sym])}</span><span class="pc ${q?.dp == null ? "flat" : dir(q.dp)}">${q?.dp == null ? "…" : pct(q.dp)}</span></button>`; }).join("");
+  $("shelves").innerHTML = SHELVES.map((g, gi) => {
+    const on = Math.min(S.shelf[gi] || 0, g.length - 1); const list = listOf(g[on][1]);
+    return `<section class="shelf"><div class="chips" role="tablist">${g.map(([label], i) => `<button role="tab" data-g="${gi}" data-i="${i}" aria-selected="${i === on}">${esc(label)}</button>`).join("")}</div>`
+      + `<div class="row">${list.length ? list.map(cardHTML).join("") : `<p class="muted small" style="margin:8px 2px">${on === 1 && gi === 0 ? "Prices are still loading. Movers appear as they arrive." : "Nothing here yet. Search for a company and add it to your watchlist."}</p>`}</div></section>`;
+  }).join("");
+}
+function updateCards(sym) {
+  if (S.home && !$("discover").hidden) {
+    document.querySelectorAll(`#discover .scard[data-sym="${CSS.escape(sym)}"]`).forEach((b) => b.outerHTML = cardHTML(sym));
+    const st = document.querySelector(`#strip [data-sym="${CSS.escape(sym)}"] .pc`); const q = S.quotes[sym];
+    if (st && q?.dp != null) { st.textContent = pct(q.dp); st.className = "pc " + dir(q.dp); }
+  }
+}
+$("discover").addEventListener("click", (e) => {
+  const chip = e.target.closest(".chips button"); if (chip) { S.shelf[+chip.dataset.g] = +chip.dataset.i; store.set("shelf", S.shelf); renderDiscover(); return; }
+  const card = e.target.closest("[data-sym]"); if (card) openStock(card.dataset.sym);
+});
+// which card prices need fetching next (only rows you can see)
+function discoverQueue() {
+  const vis = [...STRIP, ...SHELVES.flatMap((g, gi) => listOf(g[Math.min(S.shelf[gi] || 0, g.length - 1)][1]))];
+  return [...new Set(vis)].filter((s) => !S.inflight.has(s) && !S.noPrice[s] && Date.now() - (S.quotes[s]?.at || 0) > (isUS(s) ? 45000 : 60000));
+}
+// LESSON: history.pushState adds a "page" to the browser history without reloading,
+// so the iPhone swipe-back gesture (or the back button) returns you to Discover.
+function openStock(sym) {
+  showView("research");
+  if (S.home) history.pushState({ stock: sym }, "");
+  S.home = false; select(sym); window.scrollTo(0, 0);
+}
+function goHome() { S.home = true; renderMode(); window.scrollTo(0, 0); }
+$("backBtn").onclick = () => { if (history.state?.stock) history.back(); else goHome(); };
+window.addEventListener("popstate", () => { if (!S.home) goHome(); });
 function goOff() {
   S.mode = "off"; S.transport = null; S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.ipos = null; S.lastQuoteAt = 0;
   setStatus(); renderWatch(); renderMode(); $("banner").hidden = true; $("updated").textContent = "";
@@ -1874,6 +2041,7 @@ setInterval(() => {
   if (T.live) { const pfOn = !$("view-portfolio").hidden; if (S.tick % (pfOn ? 5 : 30) === 0) t212Refresh(S.tick % (pfOn ? 10 : 60) === 0 ? "both" : "pos"); else if (pfOn && S.tick % 5 === 2) $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds"; }
   if (S.mode !== "live") return;
   const fast = S.marketOpen !== false;
+  if (S.home) { discoverQueue().slice(0, 2).forEach((sym) => pollQuote(sym)); if (S.tick % 5 === 0) { const g = SHELVES[0][S.shelf[0]]; if (g && typeof g[1] === "function" && S.shelf[0] === 1) renderDiscover(); } return; }
   if (S.tick % (fast ? 2 : 15) === 0) pollQuote(S.sel);
   if (S.tick % (fast ? 4 : 30) === 1 && S.watch.length) { const others = S.watch.filter((s) => s !== S.sel); if (others.length) pollQuote(others[S.wIdx++ % others.length]); }
   if (S.tick % 300 === 0) checkMarket();
