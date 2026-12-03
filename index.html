@@ -458,6 +458,72 @@ body { background:
 .daystats { border-top-color: rgba(201, 204, 210, .1); }
 .holdings td, .holdings th { border-bottom-color: rgba(201, 204, 210, .08); }
 .filters .pill[aria-pressed="true"] { border-color: var(--purple); background: var(--purple-soft); color: #fff; }
+/* ---------- simple, zoomed-in phone layout ----------
+   LESSON: a "media query" applies CSS only on some screens. Everything below only kicks in
+   on screens narrower than 700px, so the laptop layout stays as it is. */
+.ibtn { display: none; }
+.tabs svg, .tabs .short, .btn svg { display: none; }
+.hcard { border-radius: 26px; background: linear-gradient(180deg, rgba(24,24,27,.9), rgba(14,14,16,.92)); border: 1px solid rgba(201,204,210,.12); padding: 16px 18px; display: grid; gap: 10px; box-shadow: var(--shadow); }
+#hero { display: grid; gap: 14px; }
+.hcard .eyebrow { font-weight: 400; letter-spacing: .12em; }
+.nstep { display: grid; grid-template-columns: 3px minmax(0,1fr) 44px; align-items: center; gap: 14px; border: 0; border-radius: 18px; background: rgba(255,255,255,.04); padding: 12px 12px 12px 14px; color: var(--fg); text-align: left; transition: transform .35s var(--spring); }
+.nstep:active { transform: scale(.97); }
+.nstep i { width: 3px; height: 38px; border-radius: 3px; background: var(--purple); box-shadow: 0 0 10px rgba(124,77,255,.8); }
+.nstep b { display: block; font-weight: 400; font-size: 17px; }
+.nstep span span { font-size: 14px; color: var(--muted); font-weight: 300; }
+.nstep .go { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; line-height: 1; color: #fff; background: radial-gradient(circle at 35% 30%, #a98bff, #6d3be6); box-shadow: 0 6px 18px -6px rgba(124,77,255,.9); }
+.mrows { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.mrow { border: 0; background: rgba(255,255,255,.035); border-radius: 18px; padding: 12px; display: grid; gap: 2px; text-align: left; color: var(--muted); font-size: 13px; font-weight: 300; transition: transform .35s var(--spring); }
+.mrow:active { transform: scale(.95); }
+.mrow b { font-family: var(--f-num); font-weight: 300; font-size: 16px; white-space: nowrap; }
+.hnote { margin: 0; font-size: 12px; color: var(--muted); font-weight: 300; }
+@media (max-width: 700px) {
+  body { font-size: 16.5px; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .top { position: sticky; }
+  .top .wrap { flex-wrap: nowrap; gap: 8px; padding-block: 10px; }
+  .brand { flex: 1; font-size: 22px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .brand canvas { width: 38px; height: 38px; }
+  .top .search { display: none; }
+  .top.searching .wrap { flex-wrap: wrap; }
+  .top.searching .search { display: block; flex: 1 0 100%; order: 9; }
+  #statusPill { padding: 0; width: 10px; height: 10px; background: none; } #statusPill #statusText { display: none; } #statusPill .dot { width: 10px; height: 10px; }
+  .ibtn, #lockBtn, #setupBtn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0 !important; border-radius: 50%; border: 1px solid rgba(201,204,210,.18); background: rgba(255,255,255,.04); color: #d6d8dd; transition: transform .35s var(--spring); }
+  #lockBtn[hidden] { display: none; }
+  #setupBtn { background: rgba(255,255,255,.04); box-shadow: none; }
+  .ibtn:active, #lockBtn:active, #setupBtn:active { transform: scale(.9); }
+  .btn svg { display: block; } .top .btn .lbl { display: none; }
+  /* bottom tab bar */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 0; justify-content: space-around; overflow: visible;
+    background: rgba(10, 8, 16, .82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid rgba(201,204,210,.1); }
+  .tabs button { flex: 1; display: grid; justify-items: center; gap: 3px; padding: 8px 0 !important; border-radius: 18px; background: none !important; box-shadow: none !important; color: var(--muted); font-size: 11.5px; font-weight: 300; position: relative; }
+  .tabs button svg { display: block; width: 24px; height: 24px; transition: transform .4s var(--spring); }
+  .tabs button[aria-selected="true"] { color: #fff; }
+  .tabs button[aria-selected="true"] svg { transform: translateY(-2px) scale(1.12); filter: drop-shadow(0 0 8px rgba(139,92,246,.8)); }
+  .tabs .full { display: none; } .tabs .short { display: inline; }
+  .tabs .count { position: absolute; top: 2px; left: 56%; font-size: 10px; padding: 0 5px; }
+  .discover { gap: 16px; margin-top: 14px; }
+  /* list sheet: edge to edge, bigger and airier, still thin silver type */
+  .sheet { margin: 6px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; border-radius: 34px 34px 0 0; border-left: 0; border-right: 0; padding: 14px 12px 10px; }
+  .sheet .chips button { font-size: 17px; font-weight: 300; padding: 11px 20px; }
+  .lrow { grid-template-columns: 54px minmax(0, 1fr) 60px auto; gap: 12px; padding: 15px 6px; }
+  .lname .mk { display: none; }
+  .ltile { width: 54px; height: 54px; border-radius: 19px; font-size: 13.5px; font-weight: 300; }
+  .ltile.sm { font-size: 11.5px; }
+  .ltile i { width: 14px; height: 14px; }
+  .lname b { font-size: 18.5px; font-weight: 300; color: #e9eaee; }
+  .lname span { font-size: 15px; }
+  .lrow canvas { width: 60px; height: 32px; }
+  .lpx b { font-size: 18.5px; font-weight: 300; color: #e9eaee; }
+  .lpx span { font-size: 15px; font-weight: 300; }
+  .hcard { padding: 18px 18px; }
+  .discover > p.small { padding: 0 4px; }
+}
+/* titles: thin, polished silver (Levy: keep the thin silver font, mainly for titles) */
+h2, h3, .brand { font-weight: 500; }
+h3, .lname b, .hcard .nstep b { background: var(--silver); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lname b { display: block; }
+@media (max-width: 700px) { .brand { font-weight: 500; } }
+@media (max-width: 380px) { .lrow { grid-template-columns: 52px minmax(0, 1fr) 58px auto; gap: 10px; } .lrow canvas { width: 58px; } .ltile { width: 52px; height: 52px; } .lname b, .lpx b { font-size: 17px; } }
 </style>
 
 <header class="top">
@@ -469,8 +535,9 @@ body { background:
       <div class="results" id="results" hidden></div>
     </div>
     <span class="pill off" id="statusPill"><span class="dot"></span><span id="statusText">Not connected</span></span>
-    <button class="btn" id="lockBtn" hidden title="Lock Market Scout">Lock</button>
-    <button class="btn primary" id="setupBtn">Live data setup</button>
+    <button class="ibtn" id="searchBtn" aria-label="Search for a company"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    <button class="btn" id="lockBtn" hidden title="Lock Market Scout" aria-label="Lock"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="lbl">Lock</span></button>
+    <button class="btn primary" id="setupBtn" aria-label="Live data setup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Live data setup</span></button>
   </div>
 </header>
 
@@ -478,10 +545,10 @@ body { background:
   <div class="banner" id="banner"></div>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-research" aria-selected="true" data-view="research">Research a company</button>
-    <button role="tab" id="tab-portfolio" aria-selected="false" data-view="portfolio">My portfolio</button>
-    <button role="tab" id="tab-ipos" aria-selected="false" data-view="ipos">New companies <span class="count" id="ipoCount">0</span></button>
-    <button role="tab" id="tab-learn" aria-selected="false" data-view="learn">Jargon buster</button>
+    <button role="tab" id="tab-research" aria-selected="true" data-view="research"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="full">Research a company</span><span class="short">Home</span></button>
+    <button role="tab" id="tab-portfolio" aria-selected="false" data-view="portfolio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="full">My portfolio</span><span class="short">Portfolio</span></button>
+    <button role="tab" id="tab-ipos" aria-selected="false" data-view="ipos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c2-6 6-10 14-14-1 8-5 12-11 14"/><path d="M9 15l-3 3"/><circle cx="14.5" cy="9.5" r="1.5"/></svg><span class="full">New companies</span><span class="short">New</span> <span class="count" id="ipoCount" hidden>0</span></button>
+    <button role="tab" id="tab-learn" aria-selected="false" data-view="learn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span class="full">Jargon buster</span><span class="short">Learn</span></button>
   </nav>
 
   <section id="view-research" class="research">
@@ -505,7 +572,8 @@ body { background:
     </div>
 
     <div class="discover" id="discover" hidden>
-      <div class="strip" id="strip"></div>
+      <div id="hero"></div>
+      <div class="strip" id="strip" hidden></div>
       <div id="shelves"></div>
       <p class="small muted" style="margin:4px 6px 0">Theme lists are picked by Market Scout to help you explore, not tips. Top winners and Top losers rank only the shares in these lists, by today's real % change. The line on each row is today's price, with yesterday's close dashed.</p>
     </div>
@@ -1578,7 +1646,7 @@ function renderIpos() {
   const today = isoDay(0); const list = S.ipos || [];
   const past = list.filter((x) => x.date < today || x.status === "priced").sort((a, b) => b.date.localeCompare(a.date));
   const fut = list.filter((x) => !past.includes(x)).sort((a, b) => a.date.localeCompare(b.date));
-  $("ipoCount").textContent = list.length;
+  $("ipoCount").textContent = list.length; $("ipoCount").hidden = !list.length;
   const card = (x) => {
     const val = x.totalSharesValue ? bigMoney(x.totalSharesValue / 1e6)[0] : "—";
     const canResearch = x.symbol && x.status === "priced";
@@ -1833,6 +1901,8 @@ function openSetup() { updateBioToggle(); $("setup").hidden = false; $("keyInput
 function closeSetup() { $("setup").hidden = true; }
 function setupMsg(kind, text) { const m = $("setupMsg"); if (!text) { m.hidden = true; return; } m.hidden = false; m.className = "msg " + kind; m.textContent = text; }
 $("setupBtn").onclick = openSetup;
+$("searchBtn").onclick = () => { const t = document.querySelector(".top"); t.classList.toggle("searching"); if (t.classList.contains("searching")) $("q").focus(); };
+$("q").addEventListener("blur", () => setTimeout(() => { if (!$("q").value) document.querySelector(".top").classList.remove("searching"); }, 200));
 $("demoBtn").onclick = closeSetup;
 $("setup").addEventListener("click", (e) => { if (e.target.id === "setup") closeSetup(); });
 $("forgetBtn").onclick = () => { S.key = ""; saveSecrets().catch(() => {}); goOff(); setupMsg("info", "Key removed. Live prices are off."); $("forgetBtn").hidden = true; };
@@ -1936,13 +2006,26 @@ function rowHTML(sym, i) {
   const tk = tickerOf(sym);
   return `<li><button class="lrow${i != null ? " pop" : ""}" data-sym="${esc(sym)}"${i != null ? ` style="--i:${i}"` : ""}>`
     + `<span class="ltile${tk.length > 4 ? " sm" : ""}">${esc(tk)}<i class="${fresh ? "on" : ""}" title="${fresh ? "Live price" : "Waiting for a price"}"></i></span>`
-    + `<span class="lname"><b>${esc(nm)}</b><span>${esc(tk)}${isUS(sym) ? "" : " · " + esc(marketOf(sym))}</span></span>`
+    + `<span class="lname"><b>${esc(nm)}</b><span>${esc(tk)}${isUS(sym) ? "" : `<span class="mk"> · ${esc(marketOf(sym))}</span>`}</span></span>`
     + `<canvas width="180" height="64" aria-hidden="true"></canvas>`
     + `<span class="lpx"><b class="px">${q ? esc(money(q.c, curOf(sym))) : S.noPrice[sym] ? "No price" : "…"}</b><span class="${dp == null ? "flat" : dir(dp)}">${dp == null ? "&nbsp;" : (dp >= 0 ? "↗ " : "↘ ") + Math.abs(dp).toFixed(2) + "%"}</span></span>`
     + `</button></li>`;
 }
 function paintSpark(li, sym) { const cv = li.querySelector("canvas"); if (cv) spark(cv, S.ticks[sym], S.quotes[sym]?.pc); }
+function renderHero() {
+  // one friendly "next step" (only if there's something useful to do), then the markets today
+  const step = WEB && !store.get("relay", "") ? ["Turn on worldwide prices", "UK and global shares on your phone · takes about 5 min", "relay"]
+    : !T.key && !store.get("vault")?.data ? null : !T.live && !T.key ? ["Link Trading 212", "See your own shares here, read-only · takes about 3 min", "t212"] : null;
+  const mk = STRIP.map((sym) => { const q = S.quotes[sym];
+    return `<button class="mrow" data-sym="${sym}"><span>${esc(NAMES[sym].replace(/ fund.*$/, ""))}</span><b class="${q?.dp == null ? "flat" : dir(q.dp)}">${q?.dp == null ? "…" : (q.dp >= 0 ? "↗ " : "↘ ") + Math.abs(q.dp).toFixed(2) + "%"}</b></button>`; }).join("");
+  $("hero").innerHTML = (step ? `<div class="hcard"><span class="eyebrow">Next step</span><button class="nstep" data-step="${step[2]}"><i></i><span><b>${esc(step[0])}</b><span>${esc(step[1])}</span></span><span class="go" aria-hidden="true">›</span></button></div>` : "")
+    + `<div class="hcard"><span class="eyebrow">Markets today</span><div class="mrows">${mk}</div><p class="hnote">Through funds that track each market: SPY (S&P 500), QQQ (Nasdaq 100), ISF (FTSE 100).</p></div>`;
+}
+$("hero").addEventListener("click", (e) => {
+  const st = e.target.closest("[data-step]"); if (st) { if (st.dataset.step === "relay") { openSetup(); setTimeout(() => $("relayInput")?.focus(), 80); } else showView("portfolio"); }
+});
 function renderDiscover() {
+  renderHero();
   $("strip").innerHTML = STRIP.map((sym) => { const q = S.quotes[sym]; return `<button data-sym="${sym}"><span>${esc(NAMES[sym])}</span><span class="pc ${q?.dp == null ? "flat" : dir(q.dp)}">${q?.dp == null ? "…" : pct(q.dp)}</span></button>`; }).join("");
   const list = listOf(LISTS[S.list][1]);
   const empty = S.list === 0 ? "Your watchlist is empty. Search for a company and tap “+ Add to watchlist”."
@@ -1960,8 +2043,7 @@ function updateCards(sym) {
     li.outerHTML = rowHTML(sym); const nli = document.querySelector(`#shelves .lrow[data-sym="${CSS.escape(sym)}"]`)?.parentElement;
     if (nli) { paintSpark(nli, sym); if (before !== nli.querySelector(".px").textContent) bump(nli.querySelector(".px")); }
   });
-  const st = document.querySelector(`#strip [data-sym="${CSS.escape(sym)}"] .pc`); const q = S.quotes[sym];
-  if (st && q?.dp != null) { st.textContent = pct(q.dp); st.className = "pc " + dir(q.dp); }
+  if (STRIP.includes(sym)) renderHero();
 }
 $("discover").addEventListener("click", (e) => {
   const chip = e.target.closest(".chips button"); if (chip) { S.list = +chip.dataset.i; store.set("list", S.list); renderDiscover(); return; }
