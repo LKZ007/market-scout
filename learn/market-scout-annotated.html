@@ -1697,6 +1697,7 @@ async function updateBioToggle() {
 
 function applySecrets(d) { S.key = d.fk || ""; T.key = d.tk || ""; T.secret = d.ts || ""; T.env = d.te || "live"; $("t212Env").value = T.env; }
 
+// Face ID starts by itself as soon as the lock screen appears (tryBio(true)). If the phone insists on a tap first, the first tap anywhere starts it.
 // The lock screen. 'Forgot passcode' needs two taps, because it erases your saved keys.
 function showLock() {
   return new Promise((resolve) => {
@@ -1704,10 +1705,21 @@ function showLock() {
     const hasBio = !!store.get("vault")?.bio && WEB;
     $("bioBtn").hidden = $("bioOr").hidden = !hasBio; $("bioBtnText").textContent = `Unlock with ${BIO}`;
     if (!hasBio) setTimeout(() => $("lockPass").focus(), 50);
-    $("bioBtn").onclick = async () => {
-      try { const d = await unlockBio(); $("lock").hidden = true; resolve(d); }
-      catch (e) { const m = $("lockMsg"); m.hidden = false; m.textContent = bioError(e); }
+    let scanning = false, autoTried = false;
+    const tryBio = async (auto) => {
+      if (scanning) return; scanning = true;
+      try { const d = await unlockBio(); $("lock").hidden = true; $("lock").onclick = null; resolve(d); }
+      catch (e) {
+        // If the phone won't start Face ID by itself (some browsers need a tap first), stay quiet: the next tap anywhere starts it.
+        if (!(auto && e?.name === "NotAllowedError")) { const m = $("lockMsg"); m.hidden = false; m.textContent = bioError(e); }
+      }
+      finally { scanning = false; }
     };
+    $("bioBtn").onclick = (e) => { e.stopPropagation(); tryBio(false); };
+    if (hasBio) {
+      setTimeout(() => tryBio(true), 250); // start Face ID straight away when the app opens
+      $("lock").onclick = (e) => { if (!autoTried && !e.target.closest("input, button")) { autoTried = true; tryBio(false); } };
+    }
     let resetArmed = false;
     const tryUnlock = async () => {
       $("unlockBtn").disabled = true;
@@ -1815,20 +1827,27 @@ window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change",
 
 /* ---------------- app icon ---------------- */
 
-// Draws the app icon in code (dark tile, silver rising line, magnifying glass). Used for the dock / home screen icon.
-function drawIcon(size) {
+// Draws the app icon in code: black tile, thin silver ring, a Playfair 'M' and a little rising price line.
+// The same function makes the small logo, the desktop app icon and the iPhone home-screen icons (180, 192, 512 pixels).
+// LESSON: Make graphics from code when you can. Change one line and every size of the icon updates together.
+function drawIcon(size, full) {
+  // New icon: black glass tile, a thin silver ring, a Playfair "M", and a fine silver line ticking upward like a share price.
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); const s = size / 256;
-  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, "#2b2b2f"); g.addColorStop(1, "#0a0a0b");
-  x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, size, size, 56 * s); x.fill();
-  x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 3 * s; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(36 * s, (60 + i * 40) * s); x.lineTo(220 * s, (60 + i * 40) * s); x.stroke(); }
-  const sv = x.createLinearGradient(0, 40 * s, 0, 190 * s); sv.addColorStop(0, "#ffffff"); sv.addColorStop(.55, "#9da1a8"); sv.addColorStop(1, "#e6e8ec"); x.strokeStyle = sv; x.lineWidth = 16 * s; x.lineJoin = x.lineCap = "round";
-  x.beginPath(); [[40, 178], [82, 140], [112, 158], [150, 98], [178, 118], [214, 64]].forEach(([a, b], i) => i ? x.lineTo(a * s, b * s) : x.moveTo(a * s, b * s)); x.stroke();
-  x.fillStyle = "#f4f5f7"; x.beginPath(); x.arc(214 * s, 64 * s, 15 * s, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = "#c9ccd2"; x.lineWidth = 14 * s; x.beginPath(); x.arc(96 * s, 196 * s, 26 * s, 0, Math.PI * 2); x.stroke();
-  x.beginPath(); x.moveTo(115 * s, 215 * s); x.lineTo(140 * s, 238 * s); x.stroke();
+  const bg = x.createRadialGradient(128 * s, 96 * s, 10 * s, 128 * s, 128 * s, 190 * s); bg.addColorStop(0, "#202024"); bg.addColorStop(1, "#060607");
+  x.fillStyle = bg; x.beginPath(); full ? x.rect(0, 0, size, size) : x.roundRect(0, 0, size, size, 56 * s); x.fill();
+  const silver = (y0, y1) => { const g = x.createLinearGradient(0, y0 * s, 0, y1 * s); g.addColorStop(0, "#ffffff"); g.addColorStop(.45, "#d4d7dc"); g.addColorStop(.62, "#868a92"); g.addColorStop(1, "#eceef1"); return g; };
+  x.strokeStyle = silver(36, 220); x.globalAlpha = .55; x.lineWidth = 2.2 * s;
+  x.beginPath(); x.arc(128 * s, 128 * s, 92 * s, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
+  x.fillStyle = silver(70, 160); x.textAlign = "center"; x.textBaseline = "alphabetic";
+  x.font = `600 ${118 * s}px "Playfair Display", "Didot", Georgia, serif`; x.fillText("M", 128 * s, 156 * s);
+  x.strokeStyle = silver(150, 190); x.lineWidth = 3.2 * s; x.lineJoin = x.lineCap = "round";
+  x.beginPath(); [[80, 184], [112, 184], [128, 176], [144, 180], [176, 166]].forEach(([a, b], i) => i ? x.lineTo(a * s, b * s) : x.moveTo(a * s, b * s)); x.stroke();
+  x.fillStyle = "#f4f5f7"; x.beginPath(); x.arc(176 * s, 166 * s, 4.5 * s, 0, Math.PI * 2); x.fill();
   return c;
 }
-$("brandIcon").getContext("2d").drawImage(drawIcon(60), 0, 0);
+function paintBrand() { const cv = $("brandIcon"); const g = cv.getContext("2d"); g.clearRect(0, 0, 60, 60); g.drawImage(drawIcon(60), 0, 0); }
+paintBrand();
+document.fonts?.load('600 40px "Playfair Display"').then(paintBrand).catch(() => {}); // redraw once the font has arrived
 
 /* ---------------- start ---------------- */
 goOff();
@@ -1839,7 +1858,7 @@ goOff();
     renderExplain(); renderProAsk();
   }
   if (desktop?.window) {
-    desktop.app?.dock?.setIcon(drawIcon(256).toDataURL("image/png")).catch(() => {});
+    document.fonts.load('600 40px "Playfair Display"').catch(() => {}).then(() => desktop.app?.dock?.setIcon(drawIcon(256).toDataURL("image/png"))).catch(() => {});
     desktop.window.setOptions({ width: 1260, height: 860 }).catch(() => {});
   }
   const legacy = { fk: store.get("key", ""), tk: store.get("t212key", ""), ts: store.get("t212secret", ""), te: store.get("t212env", "live") };
