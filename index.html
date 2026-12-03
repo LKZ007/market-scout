@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Market Scout">
-<meta name="theme-color" content="#130d22">
+<meta name="theme-color" content="#08080a">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://finnhub.io https://en.wikipedia.org https://query1.finance.yahoo.com https://*.workers.dev https://live.trading212.com https://demo.trading212.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="icon-v3-192.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-v3-180.png"><link rel="manifest" href="manifest-v3.webmanifest">
-<style>:root{color-scheme:dark;background:#130d22;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
+<style>:root{color-scheme:dark;background:#08080a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
 </head><body><title>Market Scout</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -17,21 +17,22 @@
    Look: single dark "private bank vault" theme — graphite monotone, polished-silver lettering. */
 :root {
   color-scheme: dark;
-  --bg: #130d22;
-  --panel: #1c1532;
-  --panel-2: #271d45;
-  --line: #3a2d62;
-  --fg: #eeebf7;
-  --muted: #a69dc4;
-  --accent: #d4cdf0;
-  --accent-soft: #2c2150;
+  --bg: #08080a;
+  --panel: #121214;
+  --panel-2: #1b1b1e;
+  --line: #2c2c31;
+  --fg: #e6e7ea;
+  --muted: #9295a0;
+  --accent: #c9ccd2;
+  --accent-soft: #232326;
+  --purple: #8b5cf6; --purple-soft: rgba(124, 77, 255, .18);
   --up: #8ccfa6;
   --up-soft: #15221a;
   --down: #e0897e;
   --down-soft: #2a1614;
   --warn: #d8c391;
   --warn-soft: #221f17;
-  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -20px rgba(70, 30, 170, .55);
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -22px rgba(0, 0, 0, .8);
   --r-card: 26px; --r-inner: 18px;
   --silver: linear-gradient(180deg, #ffffff 0%, #d9dce1 38%, #8f939b 58%, #c9ccd2 78%, #f4f5f7 100%);
   --silver-flat: linear-gradient(180deg, #f2f3f5 0%, #c4c7cd 55%, #9da1a8 100%);
@@ -47,8 +48,8 @@
 h2 { letter-spacing: 0; font-weight: 700; }
 .brand { letter-spacing: .02em; }
 .card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
-.top { background: rgba(19, 13, 34, .82) !important; border-bottom-color: rgba(160, 130, 255, .14) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-body::before { background: #130d22 !important; }
+.top { background: rgba(8, 8, 10, .8) !important; border-bottom-color: rgba(201, 204, 210, .12) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body::before { background: #08080a !important; }
 .tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
 
 * { box-sizing: border-box; }
@@ -392,40 +393,47 @@ b, strong { font-weight: 500; }
 .watch .px, .holdings .r, .ipo .row span:last-child, .range .ends { font-weight: 400; }
 .plain, .metric .s, .lens .ask, .checks, .pf-check span.t, .news .m, .source, footer { font-weight: 300; }
 .btn { letter-spacing: .04em; }
-/* ---------- rounder, purple-tinted look ----------
-   LESSON: because every colour is a CSS variable (--bg, --panel…), changing a handful of
-   lines at the top re-colours the whole app. Same idea for --r-card: one number, every card. */
+/* ---------- rounder look: black + silver, purple only as a background glow and accent ----------
+   LESSON: because every colour is a CSS variable (--bg, --panel, --purple…), changing a handful of
+   lines re-colours the whole app. Same idea for --r-card: one number, every card. */
 body { background:
-  radial-gradient(900px 520px at 0% -8%, rgba(124, 77, 255, .28), transparent 62%),
-  radial-gradient(800px 480px at 100% 4%, rgba(176, 92, 255, .16), transparent 60%),
-  radial-gradient(1000px 700px at 50% 110%, rgba(91, 47, 214, .20), transparent 60%),
+  radial-gradient(900px 520px at 0% -10%, rgba(124, 77, 255, .16), transparent 62%),
+  radial-gradient(800px 460px at 100% 0%, rgba(150, 90, 255, .08), transparent 60%),
+  radial-gradient(1000px 600px at 50% 115%, rgba(91, 47, 214, .10), transparent 60%),
   var(--bg); background-attachment: fixed; }
-.card { border-radius: var(--r-card); border-color: rgba(160, 130, 255, .16); background: linear-gradient(180deg, rgba(44, 33, 80, .78) 0%, rgba(28, 21, 50, .82) 100%); box-shadow: var(--shadow); }
+.card { border-radius: var(--r-card); border-color: rgba(201, 204, 210, .12); background: linear-gradient(180deg, rgba(24, 24, 27, .92) 0%, rgba(14, 14, 16, .94) 100%); box-shadow: var(--shadow); }
 .metric, .lens, .glance, .tbl-wrap, .bar .track, .range .track { border-radius: var(--r-inner); }
-.metric { background: rgba(39, 29, 69, .55); border-color: rgba(160, 130, 255, .14); }
-.lens { background: rgba(39, 29, 69, .35); border-color: rgba(160, 130, 255, .14); }
-.scard { border-radius: 28px; background: linear-gradient(180deg, rgba(52, 38, 96, .85), rgba(30, 22, 55, .9)); border-color: rgba(160, 130, 255, .18); box-shadow: 0 14px 30px -18px rgba(60, 20, 160, .7); }
-.tile { border-radius: 16px; background: linear-gradient(145deg, #3a2a6e, #241a45); color: #e6defc; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-.btn, .star, .pill, .strip button, .search input, .modal input[type=text], .stay input, .stay select, .banner, .results, .chip, #tip { border-radius: 999px; }
-.results, #tip { border-radius: 22px; }
-.banner { border-radius: 22px; }
+.metric { background: rgba(255, 255, 255, .02); border-color: rgba(201, 204, 210, .1); }
+.lens { background: rgba(255, 255, 255, .015); border-color: rgba(201, 204, 210, .1); }
+.scard { border-radius: 28px; background: linear-gradient(180deg, #19191c, #0e0e10); border-color: rgba(201, 204, 210, .14); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .9); }
+.scard:hover { border-color: rgba(139, 92, 246, .55); box-shadow: 0 12px 34px -14px rgba(124, 77, 255, .45); }
+.tile { border-radius: 16px; background: linear-gradient(145deg, #2a2a2f, #151518); color: #e6e7ea; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(201,204,210,.1); }
+.btn, .star, .pill, .strip button, .search input, .modal input[type=text], .stay input, .stay select, .chip { border-radius: 999px; }
+.results, #tip, .banner { border-radius: 22px; }
 .btn, .star { padding-left: 18px; padding-right: 18px; }
-.btn:not(.primary), .star { background: rgba(44, 33, 80, .7); border-color: rgba(160, 130, 255, .22); }
-.search input { background: rgba(39, 29, 69, .7); border-color: rgba(160, 130, 255, .2); padding-left: 42px; }
+.btn:not(.primary), .star { background: rgba(255, 255, 255, .03); border-color: rgba(201, 204, 210, .2); }
+.star[aria-pressed="true"] { border-color: var(--purple); color: #d9ccff; background: var(--purple-soft); }
+.search input { background: rgba(255, 255, 255, .035); border-color: rgba(201, 204, 210, .18); padding-left: 42px; }
+.search input:focus { border-color: rgba(139, 92, 246, .7); box-shadow: 0 0 0 4px rgba(124, 77, 255, .15); outline: none; }
 .search svg { left: 15px; }
-.seg, .ranges { border-radius: 999px; background: rgba(28, 21, 50, .75); border: 1px solid rgba(160, 130, 255, .16); padding: 5px; }
+.seg, .ranges { border-radius: 999px; background: rgba(255, 255, 255, .025); border: 1px solid rgba(201, 204, 210, .12); padding: 5px; }
 .seg button, .ranges button, .shelf .chips button, .glide > .glider { border-radius: 999px !important; }
+.seg.glide > .glider, .chips.glide > .glider { background: var(--purple-soft); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, .45), 0 0 16px -6px rgba(124, 77, 255, .6); }
+.seg button[aria-selected="true"], .shelf .chips button[aria-selected="true"] { color: #fff; }
 .ranges { margin-top: 8px; }
 .tabs { border-bottom: 0; gap: 6px; }
 .tabs button { border-radius: 999px; border-bottom: 0 !important; margin-bottom: 0; padding: 9px 16px; }
-.tabs button[aria-selected="true"] { background: rgba(124, 77, 255, .22); color: var(--fg); box-shadow: inset 0 0 0 1px rgba(160, 130, 255, .35); }
-.modal { border-radius: 30px; background: linear-gradient(180deg, #2a1f4d, #1c1532); border: 1px solid rgba(160, 130, 255, .2); }
-.scrim { background: rgba(14, 8, 30, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.q { background: rgba(124, 77, 255, .18); border-color: rgba(160, 130, 255, .3); }
-.glance > div { border-color: rgba(160, 130, 255, .14) !important; }
-.news li { border-bottom-color: rgba(160, 130, 255, .12); }
-.daystats { border-top-color: rgba(160, 130, 255, .14); }
-.holdings td, .holdings th { border-bottom-color: rgba(160, 130, 255, .12); }
+.tabs button[aria-selected="true"] { background: var(--purple-soft); color: #fff; box-shadow: inset 0 0 0 1px rgba(139, 92, 246, .45); }
+.modal { border-radius: 30px; background: linear-gradient(180deg, #19191c, #0e0e10); border: 1px solid rgba(201, 204, 210, .14); }
+.scrim { background: rgba(4, 4, 6, .65); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.q { background: rgba(255, 255, 255, .04); border-color: rgba(201, 204, 210, .22); }
+.q:hover, .q[aria-expanded="true"] { background: var(--purple); border-color: var(--purple); color: #fff; }
+.glance > div { border-color: rgba(201, 204, 210, .1) !important; }
+.news li { border-bottom-color: rgba(201, 204, 210, .08); }
+.news a:hover { color: #cbb8ff; }
+.daystats { border-top-color: rgba(201, 204, 210, .1); }
+.holdings td, .holdings th { border-bottom-color: rgba(201, 204, 210, .08); }
+.filters .pill[aria-pressed="true"] { border-color: var(--purple); background: var(--purple-soft); color: #fff; }
 </style>
 
 <header class="top">
