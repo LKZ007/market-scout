@@ -203,6 +203,31 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 #tip { position: fixed; z-index: 60; max-width: 300px; background: var(--fg); color: var(--bg); padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
 #tip b { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 14.5px; }
 
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1 0 auto; border: 0; background: none; color: var(--muted); padding: 9px 14px; border-radius: 9px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; white-space: nowrap; position: relative; }
+.seg button[aria-selected="true"] { background: var(--panel-2); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.seg .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--up); margin-left: 4px; vertical-align: middle; }
+@media (max-width: 860px) { .research .watch { order: 2; } .research .detail, .research .welcome { order: 1; } }
+.pane { display: grid; gap: 18px; min-width: 0; animation: paneIn .2s ease; }
+@keyframes paneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.glance { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 0; }
+.glance > div { padding: 14px 16px; border-right: 1px solid var(--line); min-width: 0; }
+.glance > div:last-child { border-right: 0; }
+.glance .v { font-family: var(--f-num); font-size: 17px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.glance .s { font-size: 12px; color: var(--muted); font-weight: 300; }
+@media (max-width: 600px) { .glance { grid-template-columns: repeat(2, minmax(0,1fr)); } .glance > div:nth-child(2) { border-right: 0; } .glance > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+.link { border: 0; background: none; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 0; }
+.link:hover { color: var(--fg); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.filters .sp { flex-basis: 100%; height: 0; }
+.filters .pill { border: 1px solid transparent; cursor: pointer; }
+.filters .pill[aria-pressed="true"] { background: var(--panel-2); color: var(--fg); border-color: var(--accent); }
+.news .sum { font-size: 13px; color: var(--muted); font-weight: 300; margin: 3px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news .new { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--up); margin-right: 6px; }
+details.more { margin-top: 8px; }
+details.more summary { cursor: pointer; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 0; }
+details.more[open] summary { margin-bottom: 6px; }
 .about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 760px) { .about { grid-template-columns: minmax(0,1fr); } }
 .explain p { margin: 0 0 10px; max-width: 65ch; }
@@ -421,6 +446,15 @@ b, strong { font-weight: 500; }
         </div>
       </div>
 
+      <div class="seg" role="tablist" aria-label="Company sections" id="coTabs">
+        <button role="tab" data-pane="overview" aria-selected="true">Overview</button>
+        <button role="tab" data-pane="news" aria-selected="false">News <span class="dot" id="newsDot" hidden></span></button>
+        <button role="tab" data-pane="history" aria-selected="false">History</button>
+        <button role="tab" data-pane="financials" aria-selected="false">Financials</button>
+        <button role="tab" data-pane="scorecard" aria-selected="false">Pro scorecard</button>
+      </div>
+
+      <div class="pane" data-pane="scorecard" role="tabpanel" hidden>
       <div class="card" id="proCard">
         <div class="card-h"><h3>How the pros would size it up</h3><button class="q" data-tip="pro" aria-label="What is this scorecard?">?</button></div>
         <div class="card-b">
@@ -430,7 +464,10 @@ b, strong { font-weight: 500; }
           <div id="proAsk"></div>
         </div>
       </div>
+      </div>
 
+      <div class="pane" data-pane="overview" role="tabpanel">
+      <div class="card glance" id="glance"></div>
       <div class="about">
         <div class="card">
           <div class="card-h"><h3>What does this company do?</h3></div>
@@ -441,16 +478,31 @@ b, strong { font-weight: 500; }
           <div class="card-b"><dl class="facts" id="facts"></dl></div>
         </div>
       </div>
+      <div class="card">
+        <div class="card-h"><h3>Top stories</h3><button class="link" id="seeAllNews">See all news</button></div>
+        <div class="card-b"><ul class="news" id="newsTop"></ul></div>
+      </div>
+      </div>
+
+      <div class="pane" data-pane="financials" role="tabpanel" hidden>
 
       <div class="card">
         <div class="card-h"><h3>Key numbers, explained</h3><span class="small muted">Tap any <b>?</b> for the meaning</span></div>
         <div class="card-b"><div class="metrics" id="metrics"></div></div>
       </div>
 
+      </div>
+
+
+      <div class="pane" data-pane="history" role="tabpanel" hidden>
       <div class="card">
-        <div class="card-h"><h3>Trend: is it going up or down?</h3><button class="q" data-tip="trend" aria-label="Explain trend">?</button></div>
+        <div class="card-h"><h3>The company's story</h3><span class="small muted" id="bgSrc"></span></div>
+        <div class="card-b explain" id="bgBox"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Price history</h3><button class="q" data-tip="trend" aria-label="Explain trend">?</button></div>
         <div class="card-b trend">
-          <div><div class="eyebrow" style="margin-bottom:8px">Price change over time</div><div class="bars" id="bars"></div></div>
+          <div><div class="eyebrow" style="margin-bottom:8px">How much the price changed</div><div class="bars" id="bars"></div></div>
           <div>
             <div class="eyebrow">Where the price sits in its 1-year range <button class="q" data-tip="range52" aria-label="Explain 52 week range">?</button></div>
             <div class="range"><div class="track"><div class="marker" id="rangeMarker" style="left:50%"></div></div><div class="ends"><span id="rLow">—</span><span id="rHigh">—</span></div></div>
@@ -458,10 +510,32 @@ b, strong { font-weight: 500; }
           </div>
         </div>
       </div>
-
       <div class="card">
-        <div class="card-h"><h3>Latest news</h3><span class="small muted">Past week</span></div>
-        <div class="card-b"><ul class="news" id="news"></ul></div>
+        <div class="card-h"><h3>Profit reports: did it beat expectations?</h3><button class="q" data-tip="earnings" aria-label="Explain profit reports">?</button></div>
+        <div class="card-b"><div class="tbl-wrap"><table class="holdings earn"><thead><tr><th>Quarter</th><th class="r">Analysts' forecast (estimate)</th><th class="r">Actual</th><th class="r">Result</th></tr></thead><tbody id="earnRows"></tbody></table></div>
+        <p class="small muted" style="margin:10px 0 0" id="earnNote"></p></div>
+      </div>
+      </div>
+
+      <div class="pane" data-pane="news" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-h"><h3>Latest news</h3><span class="small muted" id="newsWhen"></span></div>
+        <div class="card-b">
+          <div class="filters" id="newsFilters">
+            <button class="pill" data-nf="company" aria-pressed="true">This company</button>
+            <button class="pill" data-nf="market" aria-pressed="false">Whole market</button>
+            <span class="sp"></span>
+            <button class="pill" data-nr="1" aria-pressed="false">Today</button>
+            <button class="pill" data-nr="7" aria-pressed="true">Week</button>
+            <button class="pill" data-nr="30" aria-pressed="false">Month</button>
+            <button class="pill" data-nr="366" aria-pressed="false">Everything loaded</button>
+          </div>
+          <ul class="news" id="news"></ul>
+          <div class="row-btns" style="margin-top:10px"><button class="btn" id="newsMore" hidden>Show more</button><button class="btn" id="newsOlder" hidden>Load older stories</button></div>
+          <p class="small muted" id="newsCount" style="margin:10px 0 0"></p>
+          <p class="small muted" style="margin:6px 0 0">Every story shows who published it and when, and links to the original so you can check it yourself. Headlines come from Finnhub and refresh every 5 minutes while you're on this tab.</p>
+        </div>
+      </div>
       </div>
     </div>
   </section>
@@ -550,7 +624,7 @@ b, strong { font-weight: 500; }
 
   <footer>
     <p><b>Not financial advice.</b> Market Scout is a learning tool. Nothing here tells you to buy or sell anything. Prices can be delayed or wrong, so check with your broker before acting.</p>
-    <p>Your keys are encrypted on this device with your passcode (AES-256-GCM). Market data from Finnhub (free plan: mainly US-listed companies). Company explanations written by Claude and may be out of date.</p>
+    <p>Your keys are encrypted on this device with your passcode (AES-256-GCM). Where the facts come from: US prices, company numbers, news and profit reports from Finnhub; prices for London and other non-US shares from Yahoo Finance (can be about 15 minutes behind); company background from Wikipedia. Anything marked "rule of thumb" or "estimate" is a general guide or a forecast, not a fact about this company. Company explanations are written by Claude and may be out of date.</p>
   </footer>
 </div>
 
@@ -664,6 +738,7 @@ const TIPS = {
   ipo: ["IPO", "Initial Public Offering: the day a company first sells shares on the stock market."],
   ticker: ["Ticker", "The short code a company trades under, like AAPL for Apple. You type it into a trading app to find the company."],
   exchange: ["Exchange", "The marketplace where the shares are bought and sold, like the NASDAQ or the New York Stock Exchange (NYSE)."],
+  earnings: ["Profit reports (earnings)", "Every 3 months, US companies report how much profit they made. Before that, professional analysts publish a guess (the estimate). Beating the estimate often lifts the price, missing it often drops it, even when the company is still doing well."],
   trend: ["Trend", "Whether the price has mostly been rising or falling over a period. Past moves don't predict the future, but they show the company's recent story."],
   pro: ["Pro scorecard", "Big investment firms usually check a company from several angles: is it cheap or pricey (value), is it growing (growth), is it a well-run money-maker (quality), is the price heading up (momentum), and how risky is it (safety). No company passes everything. This is a learning checklist, not a buy or sell signal."],
   value: ["Value", "Are you paying a fair price for what the company earns and sells? Value investors like buying good companies when they're cheap."],
@@ -700,9 +775,15 @@ const S = {
 let desktop = null, sample = null;
 
 /* ---------------- formatting ---------------- */
+// LESSON: London prices are quoted in pence (GBp / GBX), not pounds. 512.4p = £5.124.
+const SIGN = { USD: "$", GBP: "£", EUR: "€", JPY: "¥", CNY: "¥", HKD: "HK$", CAD: "C$", AUD: "A$", CHF: "CHF " };
 
 // Formatting helpers: turn raw numbers like 177.2 into '$177.20' or '+0.68%'. '—' is shown when a number is missing.
-const money = (v, cur = "USD") => v == null || isNaN(v) ? "—" : (cur === "USD" ? "$" : "") + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur && cur !== "USD" ? " " + cur : "");
+const money = (v, cur = "USD") => { if (v == null || isNaN(v)) return "—";
+  const n = Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (cur === "GBp" || cur === "GBX") return n + "p";
+  return SIGN[cur] ? SIGN[cur] + n : n + " " + cur; };
+const curOf = (sym) => S.quotes[sym]?.cur || S.profile[sym]?.currency || "USD";
 const pct = (v) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(2) + "%";
 const dir = (v) => v > 0 ? "up" : v < 0 ? "down" : "flat";
 
@@ -796,6 +877,32 @@ const marketOf = (sym) => isUS(sym) ? "US" : (MARKETS[sym.split(".").pop()] || "
 // Those count as US listings, so Finnhub's free plan gives them live prices.
 const isOTC = (sym) => isUS(sym) && /^[A-Z]{4}[FY]$/.test(sym); // US over-the-counter versions of foreign companies usually end in F (ordinary shares) or Y (ADRs)
 S.noPrice = {};
+/* ---------------- non-US prices (Yahoo Finance) ---------------- */
+// Finnhub's free plan only prices US shares. Yahoo Finance's public chart feed covers
+// London, Europe, Hong Kong, China, Canada and more for free, with no key. It is unofficial,
+// exchanges' prices there can be delayed (often about 15 minutes), and phone browsers may block it.
+const YH = "https://query1.finance.yahoo.com/v8/finance/chart/";
+S.yAt = {}; S.yBlocked = false;
+async function yahooQuote(sym) {
+  const url = YH + encodeURIComponent(sym) + "?range=1d&interval=5m";
+  let body;
+  if (S.transport === "curl") {
+    if (!/^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/[A-Za-z0-9.%\-^=]+\?range=1d&interval=5m$/.test(url)) throw new Error("Blocked an unusual address");
+    const r = await desktop.childProcess.exec('curl -s -m 10 -A "Mozilla/5.0" "' + url + '"', { timeout: 15000 });
+    body = r.stdout;
+  } else {
+    try { const r = await fetch(url); body = await r.text(); }
+    catch { S.yBlocked = true; return null; }      // the browser refused (CORS)
+  }
+  const res = JSON.parse(body)?.chart?.result?.[0]; const m = res?.meta;
+  if (!m || m.regularMarketPrice == null) return null;
+  const pc = m.chartPreviousClose ?? m.previousClose, c = m.regularMarketPrice;
+  const qd = res.indicators?.quote?.[0] || {}; const ts = res.timestamp || [];
+  const o = (qd.open || []).find((x) => x != null);
+  return { c, pc, o, h: m.regularMarketDayHigh, l: m.regularMarketDayLow, d: pc != null ? c - pc : null, dp: pc ? (c - pc) / pc * 100 : null,
+    t: m.regularMarketTime, cur: m.currency, src: "Yahoo Finance", tz: m.exchangeTimezoneName,
+    pts: ts.map((t, i) => ({ t: t * 1000, p: qd.close?.[i] })).filter((x) => x.p != null) };
+}
 
 // Fetches the latest price for one company, saves it in S.quotes, then redraws the bits of screen that show it.
 // 'inflight' stops us asking for the same company twice at once.
@@ -803,6 +910,16 @@ async function pollQuote(sym, background = true) {
   if (S.inflight.has(sym)) return;
   S.inflight.add(sym);
   try {
+    if (!isUS(sym)) {
+      if (Date.now() - (S.yAt[sym] || 0) < 60000) return;     // at most once a minute per share
+      S.yAt[sym] = Date.now();
+      const y = await yahooQuote(sym).catch(() => null);
+      if (!y) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); return; }
+      const prev = S.quotes[sym]?.c; S.quotes[sym] = { ...y, at: Date.now() }; delete S.noPrice[sym];
+      if (y.pts.length > (S.ticks[sym]?.length || 0)) S.ticks[sym] = y.pts.slice(-900);   // real 5-minute prices from today
+      if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); drawChart(); }
+      renderWatchRow(sym); return;
+    }
     const q = await api("quote", { symbol: sym }, background);
     if (q && !q.c && !q.pc && !isUS(sym)) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); }
     if (q && q.c) {
@@ -838,7 +955,7 @@ function renderWatchRow(sym) {
   const q = S.quotes[sym];
   li.querySelector(".nm").textContent = S.names[sym] || "";
   if (q) {
-    li.querySelector(".p").textContent = money(q.c);
+    li.querySelector(".p").textContent = money(q.c, curOf(sym));
     const c = li.querySelector(".chg"); c.textContent = pct(q.dp); c.className = "chg " + dir(q.dp);
   }
   spark(li.querySelector("canvas"), S.ticks[sym], q?.pc);
@@ -868,18 +985,21 @@ function renderPrice(prev) {
     el.textContent = "—"; $("chg").textContent = "—";
     $("pricePlain").textContent = S.mode !== "live" ? "" : S.noPrice[S.sel]
       ? (isUS(S.sel) ? "No live price: Finnhub's free plan doesn't include this share."
-        : `No live price: this share trades in ${marketOf(S.sel)}, and Finnhub's free plan only includes live prices for US-listed shares. Many big foreign companies also trade in the US over the counter, usually with a 5-letter ticker ending in F or Y. Search the company name again and pick the one marked "US".`)
+        : S.yBlocked && S.transport !== "curl" ? `No price here: this share trades in ${marketOf(S.sel)}. Prices for non-US shares come from Yahoo Finance, which this browser blocked. Open Market Scout on your computer (desktop app) to see it.`
+        : `No price found: Yahoo Finance had no price for ${S.sel} (${marketOf(S.sel)}). The share may be suspended, or listed under a different code there.`)
       : "Fetching the latest price…";
     return;
   }
-  el.textContent = money(q.c, S.profile[S.sel]?.currency || "USD");
+  const cur = curOf(S.sel); el.textContent = money(q.c, cur);
   if (prev != null && prev !== q.c) { el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
-  const c = $("chg"); c.textContent = (q.d > 0 ? "+" : "") + (q.d ?? 0).toFixed(2) + "  (" + pct(q.dp) + ")"; c.className = "chip " + dir(q.dp);
+  const c = $("chg"); c.textContent = q.d == null ? "—" : (q.d > 0 ? "+" : "") + q.d.toFixed(2) + "  (" + pct(q.dp) + ")"; c.className = "chip " + (q.dp == null ? "flat" : dir(q.dp));
   const nm = S.profile[S.sel]?.name || S.names[S.sel] || S.sel;
-  $("pricePlain").textContent = q.dp > 0 ? `One ${nm} share costs ${money(q.c)} right now. That's ${money(Math.abs(q.d))} more than at yesterday's close: if you owned £/$100 worth yesterday, it'd be worth about ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
-    : q.dp < 0 ? `One ${nm} share costs ${money(q.c)} right now. That's ${money(Math.abs(q.d))} less than at yesterday's close: £/$100 worth yesterday would be worth about ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
-    : `One ${nm} share costs ${money(q.c)} right now, the same as yesterday's close.`;
-  $("dOpen").textContent = money(q.o); $("dHigh").textContent = money(q.h); $("dLow").textContent = money(q.l); $("dPrev").textContent = money(q.pc);
+  const when = q.t ? new Date(q.t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : null;
+  const src = q.src ? ` Source: ${q.src}, last trade ${when ? "at " + when + " your time" : "time unknown"}. Prices from this source can be delayed (often about 15 minutes).` : "";
+  $("pricePlain").textContent = (q.dp > 0 ? `One ${nm} share costs ${money(q.c, cur)} right now. That's ${money(Math.abs(q.d), cur)} more than at yesterday's close: 100 invested at yesterday's close would be worth ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
+    : q.dp < 0 ? `One ${nm} share costs ${money(q.c, cur)} right now. That's ${money(Math.abs(q.d), cur)} less than at yesterday's close: 100 invested at yesterday's close would be worth ${(100 * (1 + q.dp / 100)).toFixed(2)} now.`
+    : q.dp == null ? `One ${nm} share costs ${money(q.c, cur)} right now. Yesterday's close isn't available, so there's no daily change to show.` : `One ${nm} share costs ${money(q.c, cur)} right now, the same as yesterday's close.`) + src;
+  $("dOpen").textContent = money(q.o, cur); $("dHigh").textContent = money(q.h, cur); $("dLow").textContent = money(q.l, cur); $("dPrev").textContent = money(q.pc, cur);
   renderRangeMarker();
 }
 
@@ -961,14 +1081,20 @@ function renderCompany() {
   const cards = [];
   cards.push(metricCard("marketCap", "Market cap", mc, capM ? `The whole company is valued at about ${mcWords}. ${capM >= 200000 ? "That makes it one of the biggest companies in the world." : capM >= 10000 ? "A big, well-established company." : capM >= 2000 ? "A medium-sized company: room to grow, a bit riskier." : "A small company: can grow fast but is usually riskier."}` : "Not available yet.", size));
   cards.push(metricCard("pe", "P/E ratio", pe != null ? pe.toFixed(1) : "—",
-    pe == null ? "Not available. Often this means the company isn't making a profit yet." : pe < 0 ? "Negative: the company lost money over the last year." : `Investors pay about ${pe.toFixed(0)} for each 1 of yearly profit. ${pe < 15 ? "That's cheap compared with most big companies, sometimes a sign of slow growth or worries." : pe <= 25 ? "That's around the long-run average." : pe <= 50 ? "Above average: investors expect strong growth." : "Very high: investors expect a lot of growth, and the price can drop sharply if it disappoints."}`,
-    pe == null || pe < 0 ? ["bad", "No profit"] : pe < 15 ? ["good", "Low"] : pe <= 25 ? ["good", "Average"] : pe <= 50 ? ["mid", "High"] : ["bad", "Very high"]));
+    pe == null ? "Not available from the data source." : pe < 0 ? "Negative: the company lost money over the last year." : `Investors pay about ${pe.toFixed(0)} for each 1 of yearly profit. ${pe < 15 ? "Rule of thumb: under 15 is low for a big company, sometimes a sign of slow growth or worries." : pe <= 25 ? "Rule of thumb: that's in the 15 to 25 range common for big companies." : pe <= 50 ? "Above average: investors expect strong growth." : "Very high: investors expect a lot of growth, and the price can drop sharply if it disappoints."}`,
+    pe == null ? null : pe < 0 ? ["bad", "No profit"] : pe < 15 ? ["good", "Low"] : pe <= 25 ? ["good", "Average"] : pe <= 50 ? ["mid", "High"] : ["bad", "Very high"]));
   cards.push(metricCard("eps", "Profit per share (EPS)", eps != null ? money(eps) : "—", eps == null ? "Not available." : eps > 0 ? `Over the last 12 months the company earned about ${money(eps)} of profit for every share.` : `It lost about ${money(Math.abs(eps))} per share over the last 12 months.`, eps == null ? null : eps > 0 ? ["good", "Profitable"] : ["bad", "Losing money"]));
-  cards.push(metricCard("dividend", "Dividend yield", div ? div.toFixed(2) + "%" : "0%", div > 0.05 ? `Pays shareholders roughly ${(div).toFixed(2)} in cash per year for every 100 invested.` : "Doesn't pay a meaningful dividend. It keeps its profits to grow the business instead.", div > 0.05 ? ["good", "Pays you cash"] : ["", "No dividend"]));
+  cards.push(metricCard("dividend", "Dividend yield", div == null ? "—" : div.toFixed(2) + "%", div == null ? "Not available from the data source." : div > 0.05 ? `Pays shareholders roughly ${(div).toFixed(2)} in cash per year for every 100 invested.` : "Pays no dividend, or a very small one (under 0.05%).", div == null ? null : div > 0.05 ? ["good", "Pays you cash"] : ["", "No dividend"]));
   cards.push(metricCard("beta", "How bumpy (beta)", beta != null ? beta.toFixed(2) : "—", beta == null ? "Not available." : `${beta > 1.2 ? `Tends to swing about ${beta.toFixed(1)}× as much as the overall market: bigger rises and bigger falls.` : beta >= 0.8 ? "Moves roughly in line with the overall market." : "Calmer than the overall market."}`, beta == null ? null : beta > 1.5 ? ["bad", "Very bumpy"] : beta > 1.2 ? ["mid", "Bumpy"] : ["good", "Steady"]));
   cards.push(metricCard("revGrowth", "Sales growth (1 yr)", rev != null ? pct(rev) : "—", rev == null ? "Not available." : rev >= 0 ? `It sold ${Math.abs(rev).toFixed(0)}% more than a year earlier.` : `It sold ${Math.abs(rev).toFixed(0)}% less than a year earlier.`, rev == null ? null : rev > 15 ? ["good", "Growing fast"] : rev >= 0 ? ["mid", "Growing"] : ["bad", "Shrinking"]));
   cards.push(metricCard("margin", "Profit margin", mar != null ? mar.toFixed(1) + "%" : "—", mar == null ? "Not available." : mar > 0 ? `Out of every 100 it takes in, about ${mar.toFixed(0)} is left as profit.` : "It spends more than it takes in, so there's no profit right now.", mar == null ? null : mar > 20 ? ["good", "Very profitable"] : mar > 0 ? ["mid", "Profitable"] : ["bad", "Loss-making"]));
   $("metrics").innerHTML = cards.join("");
+
+  // at-a-glance strip on the Overview tab
+  const yr = m["52WeekPriceReturnDaily"];
+  const gl = [["Company value", mc || "—", mcWords ? "about " + mcWords : ""], ["P/E ratio", pe != null ? pe.toFixed(1) : "—", pe == null ? "no data" : pe < 0 ? "lost money last year" : "price ÷ yearly profit"],
+    ["Past year", yr != null ? pct(yr) : "—", yr == null ? "" : yr >= 0 ? "price went up" : "price went down"], ["Dividend", div == null ? "—" : div.toFixed(2) + "%", div == null ? "no data" : div > 0.05 ? "yearly cash, as % of price" : "none or tiny"]];
+  $("glance").innerHTML = gl.map(([k, v, t]) => `<div><span class="lbl">${esc(k)}</span><div class="v ${k === "Past year" && yr != null ? dir(yr) : ""}">${esc(v)}</div><div class="s">${esc(t)}</div></div>`).join("");
 
   // trend bars
   const rs = [["5 days", m["5DayPriceReturnDaily"]], ["This month", m.monthToDatePriceReturnDaily], ["3 months", m["13WeekPriceReturnDaily"]], ["6 months", m["26WeekPriceReturnDaily"]], ["1 year", m["52WeekPriceReturnDaily"]], ["This year", m.yearToDatePriceReturnDaily]];
@@ -992,28 +1118,29 @@ function lensData() {
   const r52 = m["52WeekPriceReturnDaily"], r26 = m["26WeekPriceReturnDaily"], lo = m["52WeekLow"], hi = m["52WeekHigh"], c = S.quotes[sym]?.c;
   const pos = lo && hi && c ? (c - lo) / (hi - lo) : null; const beta = m.beta; const cap = p.marketCapitalization ?? m.marketCapitalization;
   const f = (v, d = 1) => v == null ? "n/a" : Number(v).toFixed(d);
-  const ck = (v, ok, txt) => ({ s: v == null || (typeof v === "number" && isNaN(v)) ? "na" : ok ? "pass" : "fail", t: txt });
+  // facts only: if the data source has no number, say so instead of filling one in
+  const ck = (v, ok, txt, lbl) => { const na = v == null || (typeof v === "number" && isNaN(v)); return { s: na ? "na" : ok ? "pass" : "fail", t: na ? `${lbl}: no data from Finnhub, so this test is skipped` : txt }; };
   return [
     { key: "value", name: "Value", ask: "Am I paying a fair price?", checks: [
-      ck(pe, pe > 0 && pe <= 25, `P/E is ${f(pe)}: ${pe > 0 && pe <= 25 ? "at or below the usual 15 to 25 range" : pe > 25 ? "pricier than the usual 15 to 25 range" : "no profit to compare against"}`),
-      ck(ps, ps <= 5, `Price to sales is ${f(ps)}: ${ps <= 5 ? "reasonable for what it sells" : "you pay a lot for each 1 of sales"}`),
-      ck(pe != null && epsg != null ? 1 : null, pe > 0 && epsg > 0 && pe / epsg <= 1.5, pe > 0 && epsg > 0 ? `Price vs growth (PEG) is ${f(pe / epsg, 2)}: ${pe / epsg <= 1.5 ? "fast profit growth helps justify the price" : "the price runs ahead of profit growth"}` : "Profit isn't growing, so a high price is harder to justify") ] },
+      ck(pe, pe > 0 && pe <= 25, `P/E is ${f(pe)}: ${pe > 0 && pe <= 25 ? "at or below 25 (rule of thumb: 15 to 25 is a common range for big companies)" : pe > 25 ? "above 25 (rule of thumb: 15 to 25 is a common range)" : "negative, because the company lost money over the last year"}`, "P/E"),
+      ck(ps, ps <= 5, `Price to sales is ${f(ps)}: ${ps <= 5 ? "reasonable for what it sells" : "you pay a lot for each 1 of sales"}`, "Price to sales"),
+      ck(pe != null && epsg != null ? 1 : null, pe > 0 && epsg > 0 && pe / epsg <= 1.5, pe > 0 && epsg > 0 ? `Price vs growth (PEG) is ${f(pe / epsg, 2)}: ${pe / epsg <= 1.5 ? "fast profit growth helps justify the price" : "the price runs ahead of profit growth"}` : "Profit isn't growing, so a high price is harder to justify", "Price vs growth (PEG)") ] },
     { key: "growth", name: "Growth", ask: "Is the business getting bigger?", checks: [
-      ck(rev, rev >= 10, `Sales ${rev >= 0 ? "grew" : "shrank"} ${f(Math.abs(rev ?? 0), 0)}% in the last year`),
-      ck(epsg, epsg >= 10, `Profit per share ${epsg >= 0 ? "grew" : "fell"} ${f(Math.abs(epsg ?? 0), 0)}% in the last year`),
-      ck(rev5, rev5 >= 10, `Over 5 years, sales grew about ${f(rev5, 0)}% a year`) ] },
+      ck(rev, rev >= 10, `Sales ${rev >= 0 ? "grew" : "shrank"} ${f(Math.abs(rev ?? 0), 0)}% in the last year`, "Sales growth (1 year)"),
+      ck(epsg, epsg >= 10, `Profit per share ${epsg >= 0 ? "grew" : "fell"} ${f(Math.abs(epsg ?? 0), 0)}% in the last year`, "Profit-per-share growth (1 year)"),
+      ck(rev5, rev5 >= 10, `Over 5 years, sales grew about ${f(rev5, 0)}% a year`, "Sales growth (5 years)") ] },
     { key: "quality", name: "Quality", ask: "Is it a strong, well-run business?", checks: [
-      ck(mar, mar >= 15, `Keeps ${f(mar, 0)} of every 100 in sales as profit`),
-      ck(roe, roe >= 15, `Return on owners' money (ROE) is ${f(roe, 0)}% a year`),
-      ck(de, de <= 1, `Debt is ${f(de, 2)}× the owners' stake: ${de <= 1 ? "manageable" : "fairly heavy borrowing"}`) ] },
+      ck(mar, mar >= 15, `Keeps ${f(mar, 0)} of every 100 in sales as profit`, "Profit margin"),
+      ck(roe, roe >= 15, `Return on owners' money (ROE) is ${f(roe, 0)}% a year`, "Return on owners' money (ROE)"),
+      ck(de, de <= 1, `Debt is ${f(de, 2)}× the owners' stake: ${de <= 1 ? "manageable" : "fairly heavy borrowing"}`, "Debt vs owners' stake") ] },
     { key: "momentum", name: "Momentum", ask: "Is the price heading up?", checks: [
-      ck(r52, r52 > 0, `Price is ${r52 >= 0 ? "up" : "down"} ${f(Math.abs(r52 ?? 0), 0)}% over the past year`),
-      ck(r26, r26 > 0, `Price is ${r26 >= 0 ? "up" : "down"} ${f(Math.abs(r26 ?? 0), 0)}% over 6 months`),
-      ck(pos, pos >= 0.5, pos == null ? "1-year range not available" : `Sitting in the ${pos >= 0.5 ? "top" : "bottom"} half of its 1-year range`) ] },
+      ck(r52, r52 > 0, `Price is ${r52 >= 0 ? "up" : "down"} ${f(Math.abs(r52 ?? 0), 0)}% over the past year`, "1-year price change"),
+      ck(r26, r26 > 0, `Price is ${r26 >= 0 ? "up" : "down"} ${f(Math.abs(r26 ?? 0), 0)}% over 6 months`, "6-month price change"),
+      ck(pos, pos >= 0.5, pos == null ? "1-year range not available" : `Sitting in the ${pos >= 0.5 ? "top" : "bottom"} half of its 1-year range`, "Position in 1-year range") ] },
     { key: "safety", name: "Safety", ask: "How rough could the ride be?", checks: [
-      ck(beta, beta <= 1.3, `Swings ${f(beta, 1)}× as much as the market`),
-      ck(cap, cap >= 10000, cap ? `${cap >= 10000 ? "Large" : "Smaller"} company (${bigMoney(cap)[0]}): ${cap >= 10000 ? "usually more stable" : "usually bumpier"}` : "Size not available"),
-      ck(cr, cr >= 1, `Has ${f(cr, 2)}× the short-term cash and assets it needs to pay near-term bills`) ] },
+      ck(beta, beta <= 1.3, `Swings ${f(beta, 1)}× as much as the market`, "Beta (how bumpy)"),
+      ck(cap, cap >= 10000, cap ? `${cap >= 10000 ? "Large" : "Smaller"} company (${bigMoney(cap)[0]}): ${cap >= 10000 ? "usually more stable" : "usually bumpier"}` : "Size not available", "Company size"),
+      ck(cr, cr >= 1, `Has ${f(cr, 2)}× the short-term cash and assets it needs to pay near-term bills`, "Short-term bills cover") ] },
   ];
 }
 
@@ -1115,18 +1242,200 @@ Use everyday words, no jargon, no investment advice, under 90 words in total. If
     box.innerHTML = `<p class="muted">${e?.code === "not_granted" ? "Claude explanations are turned off for this app." : "Couldn't get an explanation right now. Try again in a minute."}</p>`;
   }
 }
+/* ---------------- news ---------------- */
+// LESSON: the news is a list of objects from Finnhub. We sort, filter and slice that list,
+// then turn each item into HTML with .map(). The data and the drawing are kept separate.
+S.newsAt = {}; S.newsBack = {}; S.mkt = null; S.mktAt = 0; S.newsShow = 20;
+S.nf = store.get("nf", "company"); S.nr = store.get("nr", 7); S.seen = store.get("seen", {});
+function cleanNews(arr) {
+  const seen = new Set();
+  return (Array.isArray(arr) ? arr : []).filter((n) => n && n.headline && n.datetime)
+    .sort((a, b) => b.datetime - a.datetime)
+    .filter((n) => { const k = n.headline.toLowerCase().slice(0, 70); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+async function loadNews(sym, background = false) {
+  const r = await api("company-news", { symbol: sym, from: isoDay(-30), to: isoDay(0) }, background);
+  if (Array.isArray(r)) { S.news[sym] = cleanNews([...r, ...(S.news[sym] || [])]); S.newsAt[sym] = Date.now(); S.newsBack[sym] = Math.max(S.newsBack[sym] || 0, 30); }
+  if (S.sel === sym) renderNews();
+}
+// LESSON: Finnhub hands back a limited batch per request, so we ask month by month,
+// walking backwards in time, and merge each batch into the list we already have.
+const NEWS_MAX_DAYS = 365; // the free plan keeps about a year of company news
+async function loadOlderNews(sym, months = 1) {
+  const btn = $("newsOlder"); btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    for (let i = 0; i < months && (S.newsBack[sym] || 30) < NEWS_MAX_DAYS; i++) {
+      const back = S.newsBack[sym] || 30, to = back + 1, from = Math.min(NEWS_MAX_DAYS, back + 30);
+      const r = await api("company-news", { symbol: sym, from: isoDay(-from), to: isoDay(-to) });
+      if (!Array.isArray(r)) break;            // rate limit hit: stop and let you try again
+      S.news[sym] = cleanNews([...(S.news[sym] || []), ...r]); S.newsBack[sym] = from;
+      if (S.sel === sym) renderNews();
+    }
+  } finally { btn.disabled = false; btn.textContent = "Load older stories"; if (S.sel === sym) renderNews(); }
+}
+async function loadMarketNews(background = false) {
+  const r = await api("news", { category: "general" }, background);
+  if (Array.isArray(r)) { S.mkt = cleanNews(r); S.mktAt = Date.now(); }
+  renderNews();
+}
+function newsAgo(t) {
+  const m = Math.round((Date.now() / 1000 - t) / 60);
+  if (m < 60) return Math.max(1, m) + " min ago";
+  if (m < 1440) return Math.round(m / 60) + "h ago";
+  return new Date(t * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+function newsItem(n, lastSeen, withSum) {
+  const href = /^https:\/\//.test(n.url) ? n.url : null;
+  const isNew = lastSeen && n.datetime > lastSeen;
+  const title = href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(n.headline)}</a>` : esc(n.headline);
+  const sum = withSum && n.summary && n.summary !== n.headline ? `<p class="sum">${esc(n.summary)}</p>` : "";
+  const full = new Date(n.datetime * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `<li>${title}${sum}<div class="m">${isNew ? '<span class="new">New</span>' : ""}${esc(n.source || "Unknown source")} · <time datetime="${new Date(n.datetime * 1000).toISOString()}" title="${esc(full)}">${newsAgo(n.datetime)}</time>${n.datetime < Date.now() / 1000 - 86400 * 7 ? "" : ` · ${esc(full.split(",")[1] || "").trim()}`}</div></li>`;
+}
 
 // Latest headlines. Only https:// links are allowed, as a safety check.
 function renderNews() {
-  const list = S.news[S.sel]; const ul = $("news");
-  if (S.mode !== "live") { ul.innerHTML = ""; return; }
-  if (!list) { ul.innerHTML = '<li class="muted">Loading news…</li>'; return; }
-  if (!list.length) { ul.innerHTML = '<li class="muted">No news this week.</li>'; return; }
-  ul.innerHTML = list.slice(0, 6).map((n) => {
-    const href = /^https:\/\//.test(n.url) ? n.url : null;
-    return `<li>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(n.headline)}</a>` : esc(n.headline)}<div class="m">${esc(n.source)} · ${new Date(n.datetime * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</div></li>`;
-  }).join("");
+  const ul = $("news"), top = $("newsTop"), more = $("newsMore"), dot = $("newsDot");
+  if (S.mode !== "live") { ul.innerHTML = top.innerHTML = ""; more.hidden = dot.hidden = true; return; }
+  const sym = S.sel, list = S.news[sym], lastSeen = S.seen[sym] || 0;
+  document.querySelectorAll("#newsFilters [data-nf]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.nf === S.nf));
+  document.querySelectorAll("#newsFilters [data-nr]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.nr === S.nr));
+  // overview teaser: the 3 newest company stories
+  top.innerHTML = !list ? '<li class="muted">Loading news…</li>' : !list.length ? '<li class="muted">No news about this company in the past month.</li>' : list.slice(0, 3).map((n) => newsItem(n, lastSeen, false)).join("");
+  dot.hidden = !(list && list.length && list[0].datetime > lastSeen && S.pane !== "news");
+  // the full News tab
+  const src = S.nf === "market" ? S.mkt : list;
+  const at = S.nf === "market" ? S.mktAt : S.newsAt[sym];
+  $("newsWhen").textContent = at ? "Updated " + ago(at) : "";
+  const older = $("newsOlder"), cnt = $("newsCount");
+  const canOlder = S.nf === "company" && (S.newsBack[sym] || 0) >= 30 && S.newsBack[sym] < NEWS_MAX_DAYS;
+  older.hidden = !canOlder;
+  if (!src) { ul.innerHTML = '<li class="muted">Loading news…</li>'; more.hidden = true; cnt.textContent = ""; return; }
+  const cut = Date.now() / 1000 - S.nr * 86400;
+  const shown = src.filter((n) => n.datetime >= cut);
+  const span = S.nf === "market" ? "the latest market headlines" : `the past ${S.newsBack[sym] >= 360 ? "year" : (S.newsBack[sym] || 30) + " days"}`;
+  cnt.textContent = `Showing ${Math.min(shown.length, S.newsShow)} of ${shown.length} stories in this period · ${src.length} loaded, covering ${span}.` + (S.nf === "company" && !canOlder && S.newsBack[sym] >= NEWS_MAX_DAYS ? " That's everything the free data plan keeps." : "");
+  if (!shown.length) { ul.innerHTML = `<li class="muted">No stories in this period. Try a longer one.</li>`; more.hidden = true; return; }
+  ul.innerHTML = shown.slice(0, S.newsShow).map((n) => newsItem(n, S.nf === "market" ? 0 : lastSeen, true)).join("");
+  more.hidden = shown.length <= S.newsShow;
 }
+function markNewsSeen() {
+  const list = S.news[S.sel];
+  if (S.pane === "news" && list && list.length) { S.seen[S.sel] = list[0].datetime; store.set("seen", S.seen); }
+}
+document.querySelectorAll("#newsFilters [data-nf]").forEach((b) => b.onclick = () => {
+  S.nf = b.dataset.nf; store.set("nf", S.nf); S.newsShow = 20;
+  if (S.nf === "market" && !S.mkt) loadMarketNews();
+  renderNews();
+});
+document.querySelectorAll("#newsFilters [data-nr]").forEach((b) => b.onclick = () => { S.nr = +b.dataset.nr; store.set("nr", S.nr); S.newsShow = 20; renderNews(); });
+$("newsMore").onclick = () => { S.newsShow += 20; renderNews(); };
+$("newsOlder").onclick = () => { S.nr = 366; store.set("nr", 366); loadOlderNews(S.sel, 3); };   // three months per tap
+// fresh news: every minute, re-fetch anything older than 5 minutes (only for what you're looking at)
+
+// THE HEARTBEAT: runs once every second for as long as the app is open.
+//   - updates 'Updated Xs ago'  - refreshes Trading 212  - refreshes the selected price every 2s
+//   - refreshes one watchlist company every 4s, in turn  - checks if the market is open every 5 min
+// It pauses while the app is in the background (document.hidden) to save battery and requests.
+// LESSON: S.tick % 2 === 0 means 'every 2nd tick'. The % (remainder) trick schedules many jobs from one timer.
+setInterval(() => {
+  if (S.mode !== "live" || !S.sel || document.hidden || $("detail").hidden) return;
+  if (Date.now() - (S.newsAt[S.sel] || 0) > 300000) loadNews(S.sel, true);
+  if (S.pane === "news" && S.nf === "market" && Date.now() - S.mktAt > 300000) loadMarketNews(true);
+  else renderNews();
+}, 60000);
+
+/* ---------------- history: background + profit reports ---------------- */
+// LESSON: we ask a second, independent source (Wikipedia) for the background story and
+// always show a link back to it. Showing where information came from lets you check it.
+S.hist = {};
+const WIKI = "https://en.wikipedia.org/w/api.php?";
+async function wikiGet(params) {
+  const url = WIKI + new URLSearchParams({ ...params, format: "json", origin: "*" }).toString();
+  if (S.transport === "curl") {
+    if (!/^https:\/\/en\.wikipedia\.org\/w\/api\.php\?[A-Za-z0-9=&%._+\-*]*$/.test(url)) throw new Error("Blocked an unusual address");
+    const r = await desktop.childProcess.exec('curl -s -m 10 "' + url + '"', { timeout: 15000 });
+    return JSON.parse(r.stdout);
+  }
+  const r = await fetch(url); return r.json();
+}
+function shortName(n) { return String(n || "").replace(/[,.]?\s+(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|sa|ag|nv|se|class [a-z])\.?$/i, "").trim(); }
+async function loadBackground(sym) {
+  const h = S.hist[sym] = S.hist[sym] || {};
+  if (h.bg !== undefined) return;
+  h.bg = null; renderHistory();
+  try {
+    const name = (S.profile[sym] || {}).name || S.names[sym] || sym;
+    const sr = await wikiGet({ action: "query", list: "search", srsearch: `${shortName(name)} company`, srlimit: "5", srprop: "" });
+    const hits = (sr?.query?.search || []).map((x) => x.title);
+    const key = shortName(name).toLowerCase().split(/\s+/)[0];
+    const title = hits.find((t) => t.toLowerCase().includes(key));
+    if (!title) { h.bg = { none: true }; return; }
+    const ex = await wikiGet({ action: "query", prop: "extracts|info", inprop: "url", explaintext: "1", exsectionformat: "wiki", redirects: "1", titles: title });
+    const page = Object.values(ex?.query?.pages || {})[0] || {};
+    const text = String(page.extract || "");
+    const intro = text.split(/\n==/)[0].trim();
+    const m = text.match(/\n==\s*History\s*==\n([\s\S]*?)(\n==[^=]|$)/i);
+    const history = m ? m[1].replace(/\n===?\s*(.+?)\s*===?\n/g, "\n§$1\n").trim() : "";
+    h.bg = { title: page.title || title, url: /^https:\/\/en\.wikipedia\.org\//.test(page.fullurl || "") ? page.fullurl : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")), intro, history };
+  } catch { h.bg = { err: true }; }
+  finally { if (S.sel === sym) renderHistory(); }
+}
+async function loadEarnings(sym) {
+  const h = S.hist[sym] = S.hist[sym] || {};
+  if (h.earn) return;
+  const r = await api("stock/earnings", { symbol: sym }).catch(() => null);
+  h.earn = Array.isArray(r) ? r.sort((a, b) => String(b.period).localeCompare(String(a.period))) : [];
+  if (S.sel === sym) renderHistory();
+}
+function paras(t, limit) {
+  const out = []; let used = 0;
+  for (const raw of t.split(/\n+/)) { const p = raw.trim(); if (!p) continue;
+    if (p.startsWith("§")) { out.push(`<h4>${esc(p.slice(1))}</h4>`); continue; }
+    if (used > limit) break; out.push(`<p>${esc(p)}</p>`); used += p.length; }
+  return out.join("");
+}
+function renderHistory() {
+  if (S.mode !== "live" || !S.sel) return;
+  const sym = S.sel, h = S.hist[sym] || {}, p = S.profile[sym] || {}, bg = h.bg, box = $("bgBox");
+  const since = p.ipo ? `<p class="small muted">On the stock market since ${esc(new Date(p.ipo).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))} (source: Finnhub).</p>` : "";
+  $("bgSrc").innerHTML = bg && bg.url ? `Source: <a href="${esc(bg.url)}" target="_blank" rel="noopener">Wikipedia</a>` : "";
+  if (bg === undefined || bg === null) box.innerHTML = '<p class="muted">Looking up the company\'s background…</p>';
+  else if (bg.err) box.innerHTML = '<p class="muted">Couldn\'t reach Wikipedia right now. Try again later.</p>' + since;
+  else if (bg.none) box.innerHTML = '<p class="muted">No encyclopedia article found for this company.</p>' + since;
+  else box.innerHTML = `<p class="small muted" style="margin-top:0">From the Wikipedia article “${esc(bg.title)}”. Matched by name: open the source link to confirm it's the right company.</p>`
+    + since + paras(bg.intro, 900)
+    + (bg.history ? `<details class="more"><summary>Read the full history</summary>${paras(bg.history, 12000)}</details>` : "");
+  const e = h.earn, rows = $("earnRows");
+  if (!e) rows.innerHTML = '<tr><td colspan="4" class="muted">Loading…</td></tr>';
+  else if (!e.length) rows.innerHTML = '<tr><td colspan="4" class="muted">No profit reports available for this company.</td></tr>';
+  else rows.innerHTML = e.map((q) => { const beat = q.actual != null && q.estimate != null ? q.actual - q.estimate : null;
+    return `<tr><td>Q${esc(q.quarter)} ${esc(q.year)}<div class="small muted">${esc(q.period)}</div></td><td class="r">${q.estimate != null ? money(q.estimate) : "—"}</td><td class="r">${q.actual != null ? money(q.actual) : "—"}</td><td class="r ${beat == null ? "flat" : beat >= 0 ? "up" : "down"}">${beat == null ? "—" : (beat >= 0 ? "Beat" : "Missed") + (q.surprisePercent != null ? ` by ${Math.abs(q.surprisePercent).toFixed(1)}%` : "")}</td></tr>`; }).join("");
+  $("earnNote").textContent = e && e.length ? `The last ${e.length} quarterly reports (source: Finnhub). The free data plan only keeps the most recent ones.` : "";
+}
+
+/* ---------------- company page tabs ---------------- */
+// LESSON: one page, four "panes". Clicking a tab just shows one pane and hides the others
+// with the `hidden` attribute. Nothing is reloaded, so switching feels instant.
+S.pane = store.get("pane", "overview");
+function showPane(name) {
+  S.pane = name; store.set("pane", name);
+  document.querySelectorAll("#coTabs [role=tab]").forEach((b) => { const on = b.dataset.pane === name; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll("#detail .pane").forEach((p) => p.hidden = p.dataset.pane !== name);
+  if (name === "history" && S.sel && S.mode === "live") { loadBackground(S.sel); loadEarnings(S.sel); renderHistory(); }
+  if (name === "news") { S.newsShow = 20; if (S.nf === "market" && !S.mkt) loadMarketNews(); markNewsSeen(); }
+  renderNews();
+}
+document.querySelectorAll("#coTabs [role=tab]").forEach((b) => {
+  b.onclick = () => showPane(b.dataset.pane);
+  b.onkeydown = (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const tabs = [...document.querySelectorAll("#coTabs [role=tab]")]; const i = tabs.indexOf(b);
+    const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); showPane(n.dataset.pane);
+  };
+});
+$("seeAllNews").onclick = () => { S.nf = "company"; store.set("nf", "company"); showPane("news"); $("coTabs").scrollIntoView({ behavior: "smooth", block: "start" }); };
+showPane(S.pane);
 
 /* ---------------- selecting a company ---------------- */
 
@@ -1142,8 +1451,10 @@ async function select(sym) {
   const tasks = [];
   if (!S.profile[sym]) tasks.push(api("stock/profile2", { symbol: sym }).then((p) => { if (p && p.name) { S.profile[sym] = p; S.names[sym] = p.name; store.set("names", S.names); renderWatchRow(sym); } }));
   if (!S.metric[sym]) tasks.push(api("stock/metric", { symbol: sym, metric: "all" }).then((r) => { if (r) S.metric[sym] = r.metric || {}; }));
-  if (!S.news[sym]) tasks.push(api("company-news", { symbol: sym, from: isoDay(-7), to: isoDay(0) }).then((r) => { if (Array.isArray(r)) S.news[sym] = r; }));
+  if (!S.news[sym] || Date.now() - (S.newsAt[sym] || 0) > 300000) tasks.push(loadNews(sym));
   await Promise.allSettled(tasks);
+  markNewsSeen();
+  if (S.sel === sym && S.pane === "history") { loadBackground(sym); loadEarnings(sym); renderHistory(); }
   if (S.sel === sym) renderCompany();
 }
 
@@ -1181,7 +1492,7 @@ async function doSearch() {
     }
     catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
     box.innerHTML = items.length ? "" : '<div class="hint">Nothing found. Try the full company name or its ticker (e.g. "Coca-Cola" or "KO").</div>';
-    if (items.some((x) => !isUS(x.symbol))) box.innerHTML = '<div class="hint">Shares marked with another market have no live price on Finnhub\'s free plan. Pick a "US" one where you can.</div>';
+    if (items.some((x) => !isUS(x.symbol))) box.innerHTML = `<div class="hint">${S.transport === "curl" ? "Shares from other markets (like London) get prices from Yahoo Finance, which can be about 15 minutes behind." : "Shares from other markets (like London) get prices from Yahoo Finance. Some phone browsers block that, so they may only show on your computer."}</div>`;
   }
   searchItems = items; searchIdx = -1;
   for (const it of items) {
@@ -1569,7 +1880,7 @@ async function connect(key, interactive) {
 // Switch the whole app into live mode: clear old data, redraw, start loading.
 function goLive(key) {
   S.key = key; S.mode = "live"; saveSecrets().catch(() => {});
-  S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.news = {}; S.ipos = null; S.calls = [];
+  S.quotes = {}; S.ticks = {}; S.profile = {}; S.metric = {}; S.news = {}; S.newsAt = {}; S.newsBack = {}; S.hist = {}; S.mkt = null; S.mktAt = 0; S.ipos = null; S.calls = [];
   $("banner").hidden = true; setStatus(); renderWatch(); renderMode(); select(S.watch.includes(S.sel) || S.sel ? S.sel : S.watch[0] || "AAPL");
   checkMarket(); if (!$("view-ipos").hidden) loadIpos(); else loadIpos();
   return true;
@@ -1839,12 +2150,6 @@ $("welcomeLive").onclick = openSetup;
 $("welcomeT212").onclick = () => showView("portfolio");
 
 /* ---------------- main loop ---------------- */
-
-// THE HEARTBEAT: runs once every second for as long as the app is open.
-//   - updates 'Updated Xs ago'  - refreshes Trading 212  - refreshes the selected price every 2s
-//   - refreshes one watchlist company every 4s, in turn  - checks if the market is open every 5 min
-// It pauses while the app is in the background (document.hidden) to save battery and requests.
-// LESSON: S.tick % 2 === 0 means 'every 2nd tick'. The % (remainder) trick schedules many jobs from one timer.
 setInterval(() => {
   S.tick++;
   if (S.lastQuoteAt) $("updated").textContent = "Updated " + ago(S.lastQuoteAt);
