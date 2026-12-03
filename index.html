@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Market Scout">
-<meta name="theme-color" content="#0d0d0f">
+<meta name="theme-color" content="#130d22">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://finnhub.io https://en.wikipedia.org https://query1.finance.yahoo.com https://live.trading212.com https://demo.trading212.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://finnhub.io https://en.wikipedia.org https://query1.finance.yahoo.com https://*.workers.dev https://live.trading212.com https://demo.trading212.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="icon-v3-192.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-v3-180.png"><link rel="manifest" href="manifest-v3.webmanifest">
-<style>:root{color-scheme:dark;background:#0a0a0b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
+<style>:root{color-scheme:dark;background:#130d22;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}input,select{font-size:16px!important}</style>
 </head><body><title>Market Scout</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -17,21 +17,22 @@
    Look: single dark "private bank vault" theme — graphite monotone, polished-silver lettering. */
 :root {
   color-scheme: dark;
-  --bg: #0a0a0b;
-  --panel: #131315;
-  --panel-2: #1b1b1e;
-  --line: #2a2a2e;
-  --fg: #e2e3e6;
-  --muted: #8e9096;
-  --accent: #c9ccd2;
-  --accent-soft: #232326;
+  --bg: #130d22;
+  --panel: #1c1532;
+  --panel-2: #271d45;
+  --line: #3a2d62;
+  --fg: #eeebf7;
+  --muted: #a69dc4;
+  --accent: #d4cdf0;
+  --accent-soft: #2c2150;
   --up: #8ccfa6;
   --up-soft: #15221a;
   --down: #e0897e;
   --down-soft: #2a1614;
   --warn: #d8c391;
   --warn-soft: #221f17;
-  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -20px rgba(70, 30, 170, .55);
+  --r-card: 26px; --r-inner: 18px;
   --silver: linear-gradient(180deg, #ffffff 0%, #d9dce1 38%, #8f939b 58%, #c9ccd2 78%, #f4f5f7 100%);
   --silver-flat: linear-gradient(180deg, #f2f3f5 0%, #c4c7cd 55%, #9da1a8 100%);
   --f-display: "Playfair Display", "Didot", Georgia, serif;
@@ -46,8 +47,8 @@
 h2 { letter-spacing: 0; font-weight: 700; }
 .brand { letter-spacing: .02em; }
 .card { background: linear-gradient(180deg, #161618 0%, #121214 100%); }
-.top { background: #0d0d0f !important; border-bottom-color: #232326 !important; }
-body::before { background: #0d0d0f !important; }
+.top { background: rgba(19, 13, 34, .82) !important; border-bottom-color: rgba(160, 130, 255, .14) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+body::before { background: #130d22 !important; }
 .tabs button[aria-selected="true"] { border-bottom-color: #c9ccd2; }
 
 * { box-sizing: border-box; }
@@ -97,6 +98,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .passin { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 20px; letter-spacing: .3em; text-align: center; margin-top: 10px; }
 #lock, #newpass { z-index: 70; }
 .stay { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.stay input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 15px; }
 .stay select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); font-size: 15px; }
 .bio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px 16px; font-size: 16px; margin-top: 18px; }
 #lock { background: var(--bg); }
@@ -200,8 +202,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .seg button[aria-selected="true"] { background: var(--panel-2); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
 .seg .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--up); margin-left: 4px; vertical-align: middle; }
 @media (max-width: 860px) { .research .watch { order: 2; } .research .detail, .research .welcome { order: 1; } }
-.pane { display: grid; gap: 18px; min-width: 0; animation: paneIn .2s ease; }
-@keyframes paneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pane { display: grid; gap: 18px; min-width: 0; animation: paneIn .45s var(--spring) both; }
+@keyframes paneIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 .glance { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 0; }
 .glance > div { padding: 14px 16px; border-right: 1px solid var(--line); min-width: 0; }
 .glance > div:last-child { border-right: 0; }
@@ -339,6 +341,40 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
 .row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
+/* ---------- bubbly motion ----------
+   LESSON: a "spring" curve overshoots its target a little and settles back, like a ball
+   bouncing. cubic-bezier(.34, 1.56, .64, 1) goes past 1 (to 1.56), which makes that overshoot. */
+:root { --spring: cubic-bezier(.34, 1.56, .64, 1); --spring-soft: cubic-bezier(.22, 1.3, .36, 1); }
+.scard { transition: transform .45s var(--spring), border-color .25s, box-shadow .3s; }
+.scard:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 10px 30px -12px rgba(124, 77, 255, .45); }
+.scard:active { transform: scale(.94); transition-duration: .12s; }
+.scard.pop { animation: cardPop .55s var(--spring) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes cardPop { from { opacity: 0; transform: translateY(16px) scale(.86); } to { opacity: 1; transform: none; } }
+.scard .px.bump, .big.bump { animation: bump .5s var(--spring); }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.big { display: inline-block; transform-origin: left center; }
+.btn, .star, .strip button, .back, .q, .pill, .link { transition: transform .35s var(--spring), background .2s, color .2s, border-color .2s; }
+.btn:active, .star:active, .strip button:active, .pill:active, .link:active { transform: scale(.93); transition-duration: .1s; }
+.strip button { animation: cardPop .5s var(--spring) both; }
+.strip button:nth-child(2) { animation-delay: 60ms; } .strip button:nth-child(3) { animation-delay: 120ms; }
+.back:hover { transform: translateX(-3px); }
+/* sliding highlight behind the selected tab / range / shelf chip */
+.glide { position: relative; isolation: isolate; }
+.glide > .glider { position: absolute; z-index: -1; top: var(--gy, 4px); left: 0; height: var(--gh, 0); width: var(--gw, 0); transform: translateX(var(--gx, 0)); border-radius: 10px;
+  transition: transform .5s var(--spring), width .5s var(--spring), height .3s; pointer-events: none; }
+.seg.glide > .glider { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.ranges.glide > .glider { background: #1d1530; box-shadow: inset 0 0 0 1px #3b2a6b, 0 0 18px -6px rgba(124, 77, 255, .7); }
+.chips.glide > .glider { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; }
+.glide.ready button[aria-selected="true"], .glide.ready button[aria-pressed="true"] { background: none !important; box-shadow: none !important; }
+.glide button { transition: color .25s, transform .35s var(--spring); }
+.glide button:active { transform: scale(.9); }
+/* pages spring in */
+.detail.enter { animation: pageIn .55s var(--spring-soft) both; }
+.discover.enter { animation: pageBack .5s var(--spring-soft) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateX(28px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes pageBack { from { opacity: 0; transform: translateX(-22px) scale(.98); } to { opacity: 1; transform: none; } }
+.chip { transition: background .3s; }
+.chip.bump { animation: bump .5s var(--spring); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Refined type pass: slim, airy, private-bank feel */
@@ -356,6 +392,40 @@ b, strong { font-weight: 500; }
 .watch .px, .holdings .r, .ipo .row span:last-child, .range .ends { font-weight: 400; }
 .plain, .metric .s, .lens .ask, .checks, .pf-check span.t, .news .m, .source, footer { font-weight: 300; }
 .btn { letter-spacing: .04em; }
+/* ---------- rounder, purple-tinted look ----------
+   LESSON: because every colour is a CSS variable (--bg, --panel…), changing a handful of
+   lines at the top re-colours the whole app. Same idea for --r-card: one number, every card. */
+body { background:
+  radial-gradient(900px 520px at 0% -8%, rgba(124, 77, 255, .28), transparent 62%),
+  radial-gradient(800px 480px at 100% 4%, rgba(176, 92, 255, .16), transparent 60%),
+  radial-gradient(1000px 700px at 50% 110%, rgba(91, 47, 214, .20), transparent 60%),
+  var(--bg); background-attachment: fixed; }
+.card { border-radius: var(--r-card); border-color: rgba(160, 130, 255, .16); background: linear-gradient(180deg, rgba(44, 33, 80, .78) 0%, rgba(28, 21, 50, .82) 100%); box-shadow: var(--shadow); }
+.metric, .lens, .glance, .tbl-wrap, .bar .track, .range .track { border-radius: var(--r-inner); }
+.metric { background: rgba(39, 29, 69, .55); border-color: rgba(160, 130, 255, .14); }
+.lens { background: rgba(39, 29, 69, .35); border-color: rgba(160, 130, 255, .14); }
+.scard { border-radius: 28px; background: linear-gradient(180deg, rgba(52, 38, 96, .85), rgba(30, 22, 55, .9)); border-color: rgba(160, 130, 255, .18); box-shadow: 0 14px 30px -18px rgba(60, 20, 160, .7); }
+.tile { border-radius: 16px; background: linear-gradient(145deg, #3a2a6e, #241a45); color: #e6defc; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.btn, .star, .pill, .strip button, .search input, .modal input[type=text], .stay input, .stay select, .banner, .results, .chip, #tip { border-radius: 999px; }
+.results, #tip { border-radius: 22px; }
+.banner { border-radius: 22px; }
+.btn, .star { padding-left: 18px; padding-right: 18px; }
+.btn:not(.primary), .star { background: rgba(44, 33, 80, .7); border-color: rgba(160, 130, 255, .22); }
+.search input { background: rgba(39, 29, 69, .7); border-color: rgba(160, 130, 255, .2); padding-left: 42px; }
+.search svg { left: 15px; }
+.seg, .ranges { border-radius: 999px; background: rgba(28, 21, 50, .75); border: 1px solid rgba(160, 130, 255, .16); padding: 5px; }
+.seg button, .ranges button, .shelf .chips button, .glide > .glider { border-radius: 999px !important; }
+.ranges { margin-top: 8px; }
+.tabs { border-bottom: 0; gap: 6px; }
+.tabs button { border-radius: 999px; border-bottom: 0 !important; margin-bottom: 0; padding: 9px 16px; }
+.tabs button[aria-selected="true"] { background: rgba(124, 77, 255, .22); color: var(--fg); box-shadow: inset 0 0 0 1px rgba(160, 130, 255, .35); }
+.modal { border-radius: 30px; background: linear-gradient(180deg, #2a1f4d, #1c1532); border: 1px solid rgba(160, 130, 255, .2); }
+.scrim { background: rgba(14, 8, 30, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.q { background: rgba(124, 77, 255, .18); border-color: rgba(160, 130, 255, .3); }
+.glance > div { border-color: rgba(160, 130, 255, .14) !important; }
+.news li { border-bottom-color: rgba(160, 130, 255, .12); }
+.daystats { border-top-color: rgba(160, 130, 255, .14); }
+.holdings td, .holdings th { border-bottom-color: rgba(160, 130, 255, .12); }
 </style>
 
 <header class="top">
@@ -671,6 +741,11 @@ b, strong { font-weight: 500; }
         <option value="-1">Until I tap Lock</option>
       </select>
     </div>
+    <div class="stay" id="relayRow" hidden>
+      <label for="relayInput">Price relay (for UK and worldwide prices on your phone)</label>
+      <div style="display:flex;gap:8px"><input id="relayInput" type="url" placeholder="https://market-scout-prices.yourname.workers.dev" spellcheck="false" autocomplete="off" style="flex:1;min-width:0"><button class="btn" id="relaySave">Save</button></div>
+      <span id="relayMsg"></span>
+    </div>
     <p class="small muted" style="margin:14px 0 0">Your keys are saved on this device, encrypted, so you only enter them once. The free plan allows about 60 requests a minute, so the price you're looking at refreshes every 2 seconds and your watchlist refreshes in turn.</p>
   </div>
 </div>
@@ -826,8 +901,12 @@ async function yahooChart(sym, range = "1d", interval = "5m") {
     const r = await desktop.childProcess.exec('curl -s -m 10 -A "Mozilla/5.0" "' + url + '"', { timeout: 15000 });
     body = r.stdout;
   } else {
-    try { const r = await fetch(url); body = await r.text(); }
-    catch { S.yBlocked = true; return null; }      // the browser refused (CORS)
+    // LESSON: a phone browser won't let a web page read Yahoo directly (a rule called CORS).
+    // Your own tiny "relay" fetches it for us and adds the header that says "this app may read it".
+    const relay = store.get("relay", "");
+    const u = relay ? relay.replace(/\/+$/, "") + "/chart/" + encodeURIComponent(sym) + `?range=${range}&interval=${interval}` : url;
+    try { const r = await fetch(u); body = await r.text(); S.yBlocked = false; }
+    catch { S.yBlocked = true; return null; }      // the browser refused (CORS) or the relay is unreachable
   }
   const res = JSON.parse(body)?.chart?.result?.[0]; if (!res?.meta) return null;
   const qd = res.indicators?.quote?.[0] || {}; const ts = res.timestamp || [];
@@ -861,7 +940,7 @@ function rangeChip() {
 }
 document.querySelectorAll("#ranges button").forEach((b) => b.onclick = () => {
   S.range = b.dataset.r; document.querySelectorAll("#ranges button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  S.hoverX = null; loadRange(S.sel, S.range); drawChart(); rangeChip(); chartNote();
+  S.hoverX = null; glide($("ranges")); S.drawFrom = performance.now(); loadRange(S.sel, S.range); drawChart(); rangeChip(); chartNote(); bump($("chg"));
 });
 { const cv = $("chart");
   const mv = (e) => { const r = cv.getBoundingClientRect(); S.hoverX = e.clientX - r.left; drawChart(); };
@@ -942,7 +1021,7 @@ function renderPrice(prev) {
     return;
   }
   const cur = curOf(S.sel); el.textContent = money(q.c, cur);
-  if (prev != null && prev !== q.c) { el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
+  if (prev != null && prev !== q.c) { bump(el); el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
   const c = $("chg"); if (S.range !== "1D") { rangeChip(); } else c.textContent = q.d == null ? "—" : (q.d > 0 ? "+" : "") + q.d.toFixed(2) + "  (" + pct(q.dp) + ") today"; if (S.range === "1D") c.className = "chip " + (q.dp == null ? "flat" : dir(q.dp));
   const nm = S.profile[S.sel]?.name || S.names[S.sel] || S.sel;
   const when = q.t ? new Date(q.t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -984,6 +1063,11 @@ function drawChart() {
   ctx.fillText(tf(t0), padL, H - 6); const e = tf(t1); ctx.fillText(e, W - padR - ctx.measureText(e).width, H - 6);
   if (day && q?.pc && q.pc >= mn && q.pc <= mx) { ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.moveTo(padL, Y(q.pc)); ctx.lineTo(W - padR, Y(q.pc)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText("yesterday", padL + 4, Y(q.pc) - 5); }
   const path = () => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))); };
+  // draw-in: for the first 0.7s after opening a stock or changing range, reveal the line left to right
+  const k = S.drawFrom && !calm() ? Math.min(1, (performance.now() - S.drawFrom) / 700) : 1;
+  const ease = 1 - Math.pow(1 - k, 3);
+  if (k < 1) requestAnimationFrame(drawChart); else S.drawFrom = 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, padL + (W - padL - padR) * ease + 2, H); ctx.clip();
   // purple fill
   const g = ctx.createLinearGradient(0, padT, 0, H - padB); g.addColorStop(0, PURPLE.fillTop); g.addColorStop(1, PURPLE.fillBot);
   path(); ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
@@ -991,6 +1075,8 @@ function drawChart() {
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   ctx.save(); ctx.shadowColor = PURPLE.glow; ctx.shadowBlur = 14; path(); ctx.strokeStyle = PURPLE.line; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
   path(); ctx.strokeStyle = PURPLE.line; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+  if (k < 1) return;   // the price tag and dot appear once the line has finished drawing
   // latest price: line across + pill on the right
   const last = ps[ps.length - 1], ly = Y(last), lx = X(t1);
   ctx.strokeStyle = "rgba(169,139,255,0.55)"; ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
@@ -1367,6 +1453,7 @@ function showPane(name) {
   S.pane = name; store.set("pane", name);
   document.querySelectorAll("#coTabs [role=tab]").forEach((b) => { const on = b.dataset.pane === name; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll("#detail .pane").forEach((p) => p.hidden = p.dataset.pane !== name);
+  glide($("coTabs"));
   if (name === "history" && S.sel && S.mode === "live") { loadBackground(S.sel); loadEarnings(S.sel); renderHistory(); }
   if (name === "news") { S.newsShow = 20; if (S.nf === "market" && !S.mkt) loadMarketNews(); markNewsSeen(); }
   renderNews();
@@ -1764,6 +1851,23 @@ function renderMode() {
   if (live && S.home) renderDiscover();
 }
 
+/* ---------------- bubbly motion helpers ---------------- */
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// move a highlight pill to sit behind whichever button is selected
+function glide(box) {
+  if (!box) return;
+  let g = box.querySelector(":scope > .glider");
+  if (!g) { g = document.createElement("span"); g.className = "glider"; box.prepend(g); box.classList.add("glide"); }
+  const on = box.querySelector('button[aria-selected="true"], button[aria-pressed="true"]'); if (!on || !on.offsetWidth) return;
+  box.style.setProperty("--gx", on.offsetLeft + "px"); box.style.setProperty("--gw", on.offsetWidth + "px");
+  box.style.setProperty("--gy", on.offsetTop + "px"); box.style.setProperty("--gh", on.offsetHeight + "px");
+  box.classList.add("ready");
+}
+const glideAll = () => document.querySelectorAll("#coTabs, #ranges, #shelves .chips").forEach(glide);
+window.addEventListener("resize", () => requestAnimationFrame(glideAll));
+function enter(el, cls = "enter") { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function bump(el) { if (!el || calm()) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+
 /* ---------------- Discover: rows of stock cards ---------------- */
 // LESSON: the shelves below are just data (an array of objects). One function turns that data
 // into cards. To add a new theme, you add one line to SHELVES; no new HTML needed.
@@ -1798,12 +1902,15 @@ function renderDiscover() {
   $("shelves").innerHTML = SHELVES.map((g, gi) => {
     const on = Math.min(S.shelf[gi] || 0, g.length - 1); const list = listOf(g[on][1]);
     return `<section class="shelf"><div class="chips" role="tablist">${g.map(([label], i) => `<button role="tab" data-g="${gi}" data-i="${i}" aria-selected="${i === on}">${esc(label)}</button>`).join("")}</div>`
-      + `<div class="row">${list.length ? list.map(cardHTML).join("") : `<p class="muted small" style="margin:8px 2px">${on === 1 && gi === 0 ? "Prices are still loading. Movers appear as they arrive." : "Nothing here yet. Search for a company and add it to your watchlist."}</p>`}</div></section>`;
+      + `<div class="row">${list.length ? list.map((sym, i) => cardHTML(sym).replace('class="scard"', `class="scard pop" style="--i:${i}"`)).join("") : `<p class="muted small" style="margin:8px 2px">${on === 1 && gi === 0 ? "Prices are still loading. Movers appear as they arrive." : "Nothing here yet. Search for a company and add it to your watchlist."}</p>`}</div></section>`;
   }).join("");
+  requestAnimationFrame(() => document.querySelectorAll("#shelves .chips").forEach(glide));
 }
 function updateCards(sym) {
   if (S.home && !$("discover").hidden) {
-    document.querySelectorAll(`#discover .scard[data-sym="${CSS.escape(sym)}"]`).forEach((b) => b.outerHTML = cardHTML(sym));
+    document.querySelectorAll(`#discover .scard[data-sym="${CSS.escape(sym)}"]`).forEach((b) => {
+      const before = b.querySelector(".px")?.textContent; const t = document.createElement("template"); t.innerHTML = cardHTML(sym); const n = t.content.firstChild;
+      b.replaceWith(n); if (before !== n.querySelector(".px").textContent) bump(n.querySelector(".px")); });
     const st = document.querySelector(`#strip [data-sym="${CSS.escape(sym)}"] .pc`); const q = S.quotes[sym];
     if (st && q?.dp != null) { st.textContent = pct(q.dp); st.className = "pc " + dir(q.dp); }
   }
@@ -1822,9 +1929,10 @@ function discoverQueue() {
 function openStock(sym) {
   showView("research");
   if (S.home) history.pushState({ stock: sym }, "");
-  S.home = false; select(sym); window.scrollTo(0, 0);
+  S.home = false; select(sym); window.scrollTo(0, 0); enter($("detail")); S.drawFrom = performance.now();
+  requestAnimationFrame(glideAll);
 }
-function goHome() { S.home = true; renderMode(); window.scrollTo(0, 0); }
+function goHome() { S.home = true; renderMode(); window.scrollTo(0, 0); enter($("discover")); }
 $("backBtn").onclick = () => { if (history.state?.stock) history.back(); else goHome(); };
 window.addEventListener("popstate", () => { if (!S.home) goHome(); });
 function goOff() {
@@ -1930,6 +2038,7 @@ async function offerBio() {
 async function updateBioToggle() {
   const b = $("bioToggle"); const v = store.get("vault");
   $("stayRow").hidden = !(v && V.dek); $("stayFor").value = String(stayFor());
+  $("relayRow").hidden = !WEB; $("relayInput").value = store.get("relay", "");
   if (!v || !V.dek || !(await bioAvailable())) { b.hidden = true; return; }
   b.hidden = false; b.textContent = v.bio ? `Turn off ${BIO}` : `Turn on ${BIO}`;
   b.onclick = async () => {
@@ -2020,6 +2129,15 @@ async function unlockDevice() { // returns your saved keys, or null if the passc
     return d;
   } catch { return null; }
 }
+$("relaySave").onclick = async () => {
+  const v = $("relayInput").value.trim(); const msg = $("relayMsg");
+  if (v && !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.workers\.dev\/?$/i.test(v)) { msg.textContent = "That doesn't look like a Cloudflare Workers address (it should end in .workers.dev)."; return; }
+  store.set("relay", v.replace(/\/+$/, "")); S.series = {}; S.yAt = {}; S.noPrice = {};
+  if (!v) { msg.textContent = "Relay removed."; return; }
+  msg.textContent = "Testing…";
+  const r = await yahooChart("VOD.L", "1d", "5m").catch(() => null);
+  msg.textContent = r?.meta?.regularMarketPrice != null ? `Working: Vodafone is ${money(r.meta.regularMarketPrice, r.meta.currency)} right now. UK and worldwide prices will now show on this device.` : "Saved, but the test didn't get a price. Check the address, and that you pressed Deploy in Cloudflare.";
+};
 $("stayFor").onchange = () => { store.set("stay", +$("stayFor").value); rememberDevice(); setupMsg("ok", +$("stayFor").value ? "Saved. Market Scout will stay unlocked on this device." : "Saved. Market Scout will ask for your passcode or Face ID every time."); };
 $("lockBtn").onclick = async () => { await forgetDevice(); try { location.reload(); } catch {} };
 let hiddenAt = 0;
