@@ -192,6 +192,31 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); padding: 4px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; justify-self: start; }
 .back:hover { color: var(--fg); }
 @media (max-width: 860px) { .research.home .watch { display: none; } }
+/* the list sheet */
+#shelves { min-width: 0; }
+.sheet { min-width: 0; overflow: hidden; }
+.sheet { position: relative; border-radius: 32px 32px 26px 26px; background: linear-gradient(180deg, #17171a 0%, #0d0d0f 100%); border: 1px solid rgba(201, 204, 210, .12); box-shadow: 0 -18px 50px -30px rgba(124, 77, 255, .45), var(--shadow); padding: 12px 10px 8px; }
+.sheet .handle { display: block; width: 44px; height: 5px; border-radius: 99px; background: rgba(201, 204, 210, .28); margin: 0 auto 12px; }
+.sheet .chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 4px 6px; }
+.sheet .chips button { flex: none; border: 0; background: none; color: var(--muted); padding: 10px 18px; border-radius: 999px; font-size: 15px; font-family: var(--f-body); font-weight: 500; white-space: nowrap; }
+.sheet .chips button[aria-selected="true"] { color: #fff; }
+.lrows { list-style: none; margin: 0; padding: 0; }
+.lrow { width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr) 84px auto; align-items: center; gap: 12px; padding: 12px 8px; border: 0; background: none; color: var(--fg); text-align: left; border-radius: 20px; transition: background .2s, transform .35s var(--spring); }
+.lrow:hover { background: rgba(255, 255, 255, .035); }
+.lrow:active { transform: scale(.97); background: rgba(124, 77, 255, .10); transition-duration: .1s; }
+.lrow.pop { animation: cardPop .5s var(--spring) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.ltile { position: relative; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(145deg, #26262b, #141417); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(201,204,210,.1); font-family: var(--f-num); font-size: 12px; font-weight: 500; color: #c9ccd2; letter-spacing: .02em; }
+.ltile.sm { font-size: 10px; }
+.ltile i { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #4a4a52; box-shadow: 0 0 0 2.5px #111113; }
+.ltile i.on { background: var(--up); box-shadow: 0 0 0 2.5px #111113, 0 0 8px rgba(140, 207, 166, .7); }
+.lname { display: grid; min-width: 0; }
+.lname b { font-weight: 500; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lname span { font-size: 13px; color: var(--muted); font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow canvas { width: 84px; height: 30px; }
+.lpx { display: grid; justify-items: end; font-family: var(--f-num); }
+.lpx b { font-weight: 500; font-size: 15.5px; display: inline-block; }
+.lpx span { font-size: 13px; }
+@media (max-width: 380px) { .lrow { grid-template-columns: 44px minmax(0, 1fr) 64px auto; gap: 10px; } .lrow canvas { width: 64px; } }
 /* range buttons under the chart */
 .ranges { display: flex; gap: 4px; justify-content: space-between; padding: 6px 0 4px; }
 .ranges button { flex: 1; border: 0; background: none; color: var(--muted); padding: 8px 0; border-radius: 10px; font-family: var(--f-num); font-size: 13px; letter-spacing: .04em; }
@@ -482,7 +507,7 @@ body { background:
     <div class="discover" id="discover" hidden>
       <div class="strip" id="strip"></div>
       <div id="shelves"></div>
-      <p class="small muted" style="margin:4px 2px 0">Rows are themes picked by Market Scout to help you explore, not rankings or tips. "Biggest moves today" sorts the shares on this page by today's % change.</p>
+      <p class="small muted" style="margin:4px 6px 0">Theme lists are picked by Market Scout to help you explore, not tips. Top winners and Top losers rank only the shares in these lists, by today's real % change. The line on each row is today's price, with yesterday's close dashed.</p>
     </div>
 
     <div class="detail" id="detail" hidden>
@@ -1011,7 +1036,7 @@ function spark(cv, pts, pc) {
   const ps = pts.map((x) => x.p); const mn = Math.min(...ps, pc ?? Infinity), mx = Math.max(...ps, pc ?? -Infinity); const rg = mx - mn || 1;
   const X = (i) => 2 + i / (ps.length - 1) * (cv.width - 4), Y = (v) => cv.height - 4 - (v - mn) / rg * (cv.height - 8);
   if (pc != null) { ctx.strokeStyle = css("--line"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, Y(pc)); ctx.lineTo(cv.width, Y(pc)); ctx.stroke(); ctx.setLineDash([]); }
-  ctx.strokeStyle = css(ps[ps.length - 1] >= (pc ?? ps[0]) ? "--up" : "--down"); ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+  ctx.strokeStyle = css(ps[ps.length - 1] >= (pc ?? ps[0]) ? "--up" : "--down"); ctx.lineWidth = Math.max(2.5, 1.6 * cv.width / (cv.clientWidth || cv.width)); ctx.lineJoin = "round"; ctx.lineCap = "round";
   ctx.beginPath(); ps.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke();
 }
 
@@ -1877,7 +1902,7 @@ function bump(el) { if (!el || calm()) return; el.classList.remove("bump"); void
 
 /* ---------------- Discover: rows of stock cards ---------------- */
 // LESSON: the shelves below are just data (an array of objects). One function turns that data
-// into cards. To add a new theme, you add one line to SHELVES; no new HTML needed.
+// into cards. To add a new theme, you add one line to THEMES; no new HTML needed.
 S.home = true;
 const NAMES = { AAPL: "Apple", MSFT: "Microsoft", NVDA: "Nvidia", GOOGL: "Alphabet (Google)", AMZN: "Amazon", META: "Meta Platforms", TSLA: "Tesla",
   AMD: "AMD", AVGO: "Broadcom", TSM: "TSMC", ARM: "Arm Holdings", INTC: "Intel", JPM: "JPMorgan Chase", BAC: "Bank of America", GS: "Goldman Sachs",
@@ -1886,50 +1911,73 @@ const NAMES = { AAPL: "Apple", MSFT: "Microsoft", NVDA: "Nvidia", GOOGL: "Alphab
   "LLOY.L": "Lloyds Banking Group", "RIO.L": "Rio Tinto", "GLEN.L": "Glencore", "GSK.L": "GSK", "BA.L": "BAE Systems",
   SPY: "S&P 500 fund (SPY)", QQQ: "Nasdaq 100 fund (QQQ)", "ISF.L": "FTSE 100 fund (ISF)" };
 const STRIP = ["SPY", "QQQ", "ISF.L"];
-const SHELVES = [
-  [["Your watchlist", () => S.watch], ["Biggest moves today", () => movers()]],
-  [["Big tech", ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"]], ["UK giants", ["SHEL.L", "AZN.L", "HSBA.L", "ULVR.L", "RR.L", "BP.L", "BARC.L", "LLOY.L"]], ["AI chips", ["NVDA", "AMD", "AVGO", "TSM", "ARM", "INTC"]]],
-  [["Banks", ["JPM", "BAC", "GS", "HSBA.L", "BARC.L", "LLOY.L"]], ["Energy & mining", ["XOM", "CVX", "SHEL.L", "BP.L", "RIO.L", "GLEN.L"]], ["Healthcare", ["LLY", "JNJ", "PFE", "AZN.L", "GSK.L", "NVO"]], ["Defence", ["BA.L", "RR.L"]]],
+const THEMES = [
+  ["Big tech", ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"]],
+  ["UK giants", ["SHEL.L", "AZN.L", "HSBA.L", "ULVR.L", "RR.L", "BP.L", "BARC.L", "LLOY.L"]],
+  ["AI chips", ["NVDA", "AMD", "AVGO", "TSM", "ARM", "INTC"]],
+  ["Banks", ["JPM", "BAC", "GS", "HSBA.L", "BARC.L", "LLOY.L"]],
+  ["Energy & mining", ["XOM", "CVX", "SHEL.L", "BP.L", "RIO.L", "GLEN.L"]],
+  ["Healthcare", ["LLY", "JNJ", "PFE", "AZN.L", "GSK.L", "NVO"]],
+  ["Defence", ["BA.L", "RR.L"]],
 ];
-S.shelf = store.get("shelf", [0, 0, 0]);
+const LISTS = [["My watchlist", () => S.watch], ["Top winners", () => ranked(1)], ["Top losers", () => ranked(-1)], ...THEMES];
+S.list = Math.min(store.get("list", 0), LISTS.length - 1);
 const listOf = (x) => typeof x === "function" ? x() : x;
-const allDiscover = () => [...new Set([...STRIP, ...S.watch, ...SHELVES.slice(1).flatMap((g) => g.flatMap(([, l]) => listOf(l)))])];
-function movers() {
-  return allDiscover().filter((s) => !STRIP.includes(s) && S.quotes[s]?.dp != null).sort((a, b) => Math.abs(S.quotes[b].dp) - Math.abs(S.quotes[a].dp)).slice(0, 8);
+const pool = () => [...new Set([...S.watch, ...THEMES.flatMap(([, l]) => l)])];
+// Top winners / losers: the shares in these lists, sorted by today's real % change
+function ranked(sign) {
+  return pool().filter((s) => S.quotes[s]?.dp != null && Math.sign(S.quotes[s].dp) === sign).sort((a, b) => sign * (S.quotes[b].dp - S.quotes[a].dp)).slice(0, 12);
 }
 const nameOf = (sym) => S.names[sym] || NAMES[sym] || sym;
-function cardHTML(sym) {
-  const q = S.quotes[sym], nm = nameOf(sym);
-  const dp = q?.dp; const arrow = dp == null ? "" : dp >= 0 ? "↗ " : "↘ ";
-  return `<button class="scard" data-sym="${esc(sym)}"><div class="tile">${esc(nm[0].toUpperCase())}</div><span class="mk">${esc(isUS(sym) ? "US" : marketOf(sym))} · ${esc(sym)}</span><div class="nm">${esc(nm)}</div>`
-    + `<div class="px">${q ? esc(money(q.c, curOf(sym))) : S.noPrice[sym] ? "No price" : "…"}</div><div class="dp ${dp == null ? "flat" : dir(dp)}">${dp == null ? "&nbsp;" : arrow + pct(Math.abs(dp)).replace("+", "")}</div></button>`;
+const tickerOf = (sym) => sym.replace(/\.[A-Z]+$/, "");
+function rowHTML(sym, i) {
+  const q = S.quotes[sym], nm = nameOf(sym), dp = q?.dp;
+  const fresh = q && Date.now() - q.at < 120000;
+  const tk = tickerOf(sym);
+  return `<li><button class="lrow${i != null ? " pop" : ""}" data-sym="${esc(sym)}"${i != null ? ` style="--i:${i}"` : ""}>`
+    + `<span class="ltile${tk.length > 4 ? " sm" : ""}">${esc(tk)}<i class="${fresh ? "on" : ""}" title="${fresh ? "Live price" : "Waiting for a price"}"></i></span>`
+    + `<span class="lname"><b>${esc(nm)}</b><span>${esc(tk)}${isUS(sym) ? "" : " · " + esc(marketOf(sym))}</span></span>`
+    + `<canvas width="180" height="64" aria-hidden="true"></canvas>`
+    + `<span class="lpx"><b class="px">${q ? esc(money(q.c, curOf(sym))) : S.noPrice[sym] ? "No price" : "…"}</b><span class="${dp == null ? "flat" : dir(dp)}">${dp == null ? "&nbsp;" : (dp >= 0 ? "↗ " : "↘ ") + Math.abs(dp).toFixed(2) + "%"}</span></span>`
+    + `</button></li>`;
 }
+function paintSpark(li, sym) { const cv = li.querySelector("canvas"); if (cv) spark(cv, S.ticks[sym], S.quotes[sym]?.pc); }
 function renderDiscover() {
   $("strip").innerHTML = STRIP.map((sym) => { const q = S.quotes[sym]; return `<button data-sym="${sym}"><span>${esc(NAMES[sym])}</span><span class="pc ${q?.dp == null ? "flat" : dir(q.dp)}">${q?.dp == null ? "…" : pct(q.dp)}</span></button>`; }).join("");
-  $("shelves").innerHTML = SHELVES.map((g, gi) => {
-    const on = Math.min(S.shelf[gi] || 0, g.length - 1); const list = listOf(g[on][1]);
-    return `<section class="shelf"><div class="chips" role="tablist">${g.map(([label], i) => `<button role="tab" data-g="${gi}" data-i="${i}" aria-selected="${i === on}">${esc(label)}</button>`).join("")}</div>`
-      + `<div class="row">${list.length ? list.map((sym, i) => cardHTML(sym).replace('class="scard"', `class="scard pop" style="--i:${i}"`)).join("") : `<p class="muted small" style="margin:8px 2px">${on === 1 && gi === 0 ? "Prices are still loading. Movers appear as they arrive." : "Nothing here yet. Search for a company and add it to your watchlist."}</p>`}</div></section>`;
-  }).join("");
-  requestAnimationFrame(() => document.querySelectorAll("#shelves .chips").forEach(glide));
+  const list = listOf(LISTS[S.list][1]);
+  const empty = S.list === 0 ? "Your watchlist is empty. Search for a company and tap “+ Add to watchlist”."
+    : S.list <= 2 ? "Prices are still arriving. Winners and losers appear as they load." : "";
+  $("shelves").innerHTML = `<section class="sheet"><span class="handle" aria-hidden="true"></span>`
+    + `<div class="chips" role="tablist" aria-label="Lists">${LISTS.map(([label], i) => `<button role="tab" data-i="${i}" aria-selected="${i === S.list}">${esc(label)}</button>`).join("")}</div>`
+    + `<ul class="lrows">${list.length ? list.map((sym, i) => rowHTML(sym, i)).join("") : `<li class="muted small" style="padding:18px 6px">${empty}</li>`}</ul></section>`;
+  document.querySelectorAll("#shelves .lrows li").forEach((li) => { const b = li.querySelector("[data-sym]"); if (b) paintSpark(li, b.dataset.sym); });
+  requestAnimationFrame(() => { const c = document.querySelector("#shelves .chips"); glide(c); c?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); });
 }
 function updateCards(sym) {
-  if (S.home && !$("discover").hidden) {
-    document.querySelectorAll(`#discover .scard[data-sym="${CSS.escape(sym)}"]`).forEach((b) => {
-      const before = b.querySelector(".px")?.textContent; const t = document.createElement("template"); t.innerHTML = cardHTML(sym); const n = t.content.firstChild;
-      b.replaceWith(n); if (before !== n.querySelector(".px").textContent) bump(n.querySelector(".px")); });
-    const st = document.querySelector(`#strip [data-sym="${CSS.escape(sym)}"] .pc`); const q = S.quotes[sym];
-    if (st && q?.dp != null) { st.textContent = pct(q.dp); st.className = "pc " + dir(q.dp); }
-  }
+  if (!S.home || $("discover").hidden) return;
+  document.querySelectorAll(`#shelves .lrow[data-sym="${CSS.escape(sym)}"]`).forEach((b) => {
+    const li = b.parentElement, before = b.querySelector(".px")?.textContent;
+    li.outerHTML = rowHTML(sym); const nli = document.querySelector(`#shelves .lrow[data-sym="${CSS.escape(sym)}"]`)?.parentElement;
+    if (nli) { paintSpark(nli, sym); if (before !== nli.querySelector(".px").textContent) bump(nli.querySelector(".px")); }
+  });
+  const st = document.querySelector(`#strip [data-sym="${CSS.escape(sym)}"] .pc`); const q = S.quotes[sym];
+  if (st && q?.dp != null) { st.textContent = pct(q.dp); st.className = "pc " + dir(q.dp); }
 }
 $("discover").addEventListener("click", (e) => {
-  const chip = e.target.closest(".chips button"); if (chip) { S.shelf[+chip.dataset.g] = +chip.dataset.i; store.set("shelf", S.shelf); renderDiscover(); return; }
+  const chip = e.target.closest(".chips button"); if (chip) { S.list = +chip.dataset.i; store.set("list", S.list); renderDiscover(); return; }
   const card = e.target.closest("[data-sym]"); if (card) openStock(card.dataset.sym);
 });
-// which card prices need fetching next (only rows you can see)
+// which prices need fetching next: the index strip, the list you're looking at,
+// and (for winners/losers) everything in the lists, so the ranking is complete
 function discoverQueue() {
-  const vis = [...STRIP, ...SHELVES.flatMap((g, gi) => listOf(g[Math.min(S.shelf[gi] || 0, g.length - 1)][1]))];
+  const vis = [...STRIP, ...(S.list <= 2 ? pool() : listOf(LISTS[S.list][1]))];
   return [...new Set(vis)].filter((s) => !S.inflight.has(s) && !S.noPrice[s] && Date.now() - (S.quotes[s]?.at || 0) > (isUS(s) ? 45000 : 60000));
+}
+// sparklines: fetch today's line once per share (Yahoo, via the desktop app or your relay)
+S.sparkAsked = {};
+function sparkQueue() {
+  const vis = listOf(LISTS[S.list][1]);
+  return vis.filter((s) => !S.sparkAsked[s] && !((S.ticks[s] || []).length > 5));
 }
 // LESSON: history.pushState adds a "page" to the browser history without reloading,
 // so the iPhone swipe-back gesture (or the back button) returns you to Discover.
@@ -2166,7 +2214,11 @@ setInterval(() => {
   if (T.live) { const pfOn = !$("view-portfolio").hidden; if (S.tick % (pfOn ? 5 : 30) === 0) t212Refresh(S.tick % (pfOn ? 10 : 60) === 0 ? "both" : "pos"); else if (pfOn && S.tick % 5 === 2) $("pfUpdated").textContent = "Updated " + ago(T.at) + " · refreshes every 5 seconds"; }
   if (S.mode !== "live") return;
   const fast = S.marketOpen !== false;
-  if (S.home) { discoverQueue().slice(0, 2).forEach((sym) => pollQuote(sym)); if (S.tick % 5 === 0) { const g = SHELVES[0][S.shelf[0]]; if (g && typeof g[1] === "function" && S.shelf[0] === 1) renderDiscover(); } return; }
+  if (S.home) {
+    discoverQueue().slice(0, 2).forEach((sym) => pollQuote(sym));
+    const sp = sparkQueue()[0]; if (sp && !(S.yBlocked && S.transport !== "curl")) { S.sparkAsked[sp] = true; loadRange(sp, "1D").then(() => updateCards(sp)); }
+    if (S.tick % 5 === 0 && (S.list === 1 || S.list === 2)) renderDiscover();
+    return; }
   if (S.tick % (fast ? 2 : 15) === 0) pollQuote(S.sel);
   if (S.tick % (fast ? 4 : 30) === 1 && S.watch.length) { const others = S.watch.filter((s) => s !== S.sel); if (others.length) pollQuote(others[S.wIdx++ % others.length]); }
   if (S.tick % 300 === 0) checkMarket();
