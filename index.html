@@ -78,6 +78,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .results button:last-child { border-bottom: 0; }
 .results button:hover, .results button.active { background: var(--accent-soft); }
 .results .sym { font-family: var(--f-num); font-weight: 600; min-width: 64px; }
+.results .mkt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.results .mkt.us { color: var(--up); }
 .results .hint { padding: 10px 14px; color: var(--muted); font-size: 13.5px; }
 .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--panel-2); color: var(--muted); }
 .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -685,11 +687,18 @@ function pushTick(sym, p, t = Date.now()) {
   arr.push({ t, p });
   if (arr.length > 900) arr.shift();
 }
+/* Where a ticker trades: Finnhub writes foreign listings with a dot and a market code, e.g. 3993.HK (Hong Kong), GLEN.L (London). */
+const MARKETS = { HK: "Hong Kong", SS: "Shanghai", SZ: "Shenzhen", L: "London", IL: "London", TO: "Toronto", V: "Toronto Venture", AX: "Australia", DE: "Germany", F: "Frankfurt", PA: "Paris", AS: "Amsterdam", MI: "Milan", MC: "Madrid", SW: "Switzerland", ST: "Stockholm", OL: "Oslo", CO: "Copenhagen", HE: "Helsinki", T: "Tokyo", KS: "Korea", KQ: "Korea", TW: "Taiwan", NS: "India", BO: "India", SI: "Singapore", JO: "South Africa", SA: "Brazil", MX: "Mexico", NZ: "New Zealand", IR: "Ireland", BR: "Brussels", LS: "Lisbon", VI: "Vienna", WA: "Warsaw", IS: "Istanbul", TA: "Tel Aviv", JK: "Indonesia", BK: "Thailand", KL: "Malaysia" };
+const isUS = (sym) => !String(sym).includes(".");
+const marketOf = (sym) => isUS(sym) ? "US" : (MARKETS[sym.split(".").pop()] || "a non-US market");
+const isOTC = (sym) => isUS(sym) && /^[A-Z]{4}[FY]$/.test(sym); // US over-the-counter versions of foreign companies usually end in F (ordinary shares) or Y (ADRs)
+S.noPrice = {};
 async function pollQuote(sym, background = true) {
   if (S.inflight.has(sym)) return;
   S.inflight.add(sym);
   try {
     const q = await api("quote", { symbol: sym }, background);
+    if (q && !q.c && !q.pc && !isUS(sym)) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); }
     if (q && q.c) {
       const prev = S.quotes[sym]?.c;
       S.quotes[sym] = { ...q, at: Date.now() };
@@ -697,7 +706,10 @@ async function pollQuote(sym, background = true) {
       if (sym === S.sel) { S.lastQuoteAt = Date.now(); renderPrice(prev); drawChart(); }
       renderWatchRow(sym);
     }
-  } catch (e) { if (/key|access/i.test(e.message)) showBanner("err", "Finnhub didn't accept your key: " + e.message, "Fix setup"); }
+  } catch (e) {
+    if (!isUS(sym) || /access/i.test(e.message) && S.quotes[S.watch[0]]) { S.noPrice[sym] = true; if (sym === S.sel) renderPrice(); }
+    else if (/key|access/i.test(e.message)) showBanner("err", "Finnhub didn't accept your key: " + e.message, "Fix setup");
+  }
   finally { S.inflight.delete(sym); }
 }
 /* ---------------- rendering: watchlist ---------------- */
@@ -735,7 +747,14 @@ function spark(cv, pts, pc) {
 /* ---------------- rendering: selected company ---------------- */
 function renderPrice(prev) {
   const q = S.quotes[S.sel]; const el = $("price");
-  if (!q) { el.textContent = "—"; $("chg").textContent = "—"; $("pricePlain").textContent = S.mode === "live" ? "Fetching the latest price…" : ""; return; }
+  if (!q) {
+    el.textContent = "—"; $("chg").textContent = "—";
+    $("pricePlain").textContent = S.mode !== "live" ? "" : S.noPrice[S.sel]
+      ? (isUS(S.sel) ? "No live price: Finnhub's free plan doesn't include this share."
+        : `No live price: this share trades in ${marketOf(S.sel)}, and Finnhub's free plan only includes live prices for US-listed shares. Many big foreign companies also trade in the US over the counter, usually with a 5-letter ticker ending in F or Y. Search the company name again and pick the one marked "US".`)
+      : "Fetching the latest price…";
+    return;
+  }
   el.textContent = money(q.c, S.profile[S.sel]?.currency || "USD");
   if (prev != null && prev !== q.c) { el.classList.remove("flash-up", "flash-down"); void el.offsetWidth; el.classList.add(q.c > prev ? "flash-up" : "flash-down"); setTimeout(() => el.classList.remove("flash-up", "flash-down"), 700); }
   const c = $("chg"); c.textContent = (q.d > 0 ? "+" : "") + (q.d ?? 0).toFixed(2) + "  (" + pct(q.dp) + ")"; c.className = "chip " + dir(q.dp);
@@ -993,16 +1012,23 @@ async function doSearch() {
   const q = raw.replace(/[^A-Za-z0-9 .\-]/g, "").slice(0, 40);
   let items = [];
   if (S.mode !== "live") {
-    box.innerHTML = '<div class="hint">Turn on live prices first (Live data setup, top right) to search every US-listed company.</div>';
+    box.innerHTML = '<div class="hint">Turn on live prices first (Live data setup, top right) to search companies.</div>';
   } else {
     box.innerHTML = '<div class="hint">Searching…</div>'; box.hidden = false;
-    try { const r = await api("search", { q, exchange: "US" }); items = (r?.result || []).filter((x) => /common stock|adr|etp|etf/i.test(x.type || "Common Stock") && !/\./.test(x.symbol)).slice(0, 8); }
+    try {
+      const r = await api("search", { q });   // all markets, not just the US
+      const seen = new Set();
+      items = (r?.result || []).filter((x) => x.symbol && !seen.has(x.symbol) && seen.add(x.symbol) && /common stock|adr|etp|etf|reit|^$/i.test(x.type || ""))
+        .sort((a, b) => (isUS(b.symbol) - isUS(a.symbol))).slice(0, 12);   // US listings (with live prices) first
+    }
     catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
-    box.innerHTML = items.length ? "" : '<div class="hint">No US-listed company found. Try the company name or its ticker (e.g. "Coca-Cola" or "KO").</div>';
+    box.innerHTML = items.length ? "" : '<div class="hint">Nothing found. Try the full company name or its ticker (e.g. "Coca-Cola" or "KO").</div>';
+    if (items.some((x) => !isUS(x.symbol))) box.innerHTML = '<div class="hint">Shares marked with another market have no live price on Finnhub\'s free plan. Pick a "US" one where you can.</div>';
   }
   searchItems = items; searchIdx = -1;
   for (const it of items) {
-    const b = document.createElement("button"); b.innerHTML = `<span class="sym">${esc(it.displaySymbol || it.symbol)}</span><span>${esc(it.description)}</span>`;
+    const where = isUS(it.symbol) ? (isOTC(it.symbol) ? "US · over the counter" : "US") : marketOf(it.symbol);
+    const b = document.createElement("button"); b.innerHTML = `<span class="sym">${esc(it.displaySymbol || it.symbol)}</span><span style="flex:1;min-width:0">${esc(it.description)}</span><span class="mkt ${isUS(it.symbol) ? "us" : ""}">${esc(where)}</span>`;
     b.onclick = () => pick(it); box.appendChild(b);
   }
   box.hidden = false;
